@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Контурная карта</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;padding:12px;background:radial-gradient(circle at 50% 0,#1f4e79,#0c1b2e 70%) fixed;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{max-width:700px;margin:auto}
+canvas{width:100%;max-width:max(280px,calc(100vh - 230px));margin:0 auto;aspect-ratio:1;box-sizing:content-box;background:#bfe2f7;border:0;border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.4);touch-action:none;user-select:none;cursor:grab;display:block}
+canvas:active{cursor:grabbing}
+button{font-family:inherit;font-size:15px;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.1);padding:12px 8px;cursor:pointer;transition:transform .1s,background .2s}
+button:hover:enabled{background:rgba(255,255,255,.18)}
+button:active:enabled{transform:scale(.96)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #ffd45c}
+button.main{background:#ffd45c;color:#17263b;border-color:#ffd45c}
+button.main:hover:enabled{background:#ffe08a}
+p{margin:0}
+#info{display:inline-block;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.1);font-size:13px}
+#msg{margin:10px 0 12px;padding:14px;min-height:56px;border-radius:16px;background:#fff;color:#17263b;font-size:19px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#tools{display:grid;grid-template-columns:1fr 1fr 2.4fr;gap:8px;margin-top:12px}
+#tools .wide{grid-column:span 3;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tools #plus,#tools #minus{font-size:22px;padding:8px}
+.screen{position:fixed;inset:0;z-index:1;display:flex;overflow:auto;padding:20px}
+.screen[hidden]{display:none}
+#menu{background:radial-gradient(circle at 50% 0,#1f4e79,#0c1b2e 70%)}
+#end{background:rgba(6,14,26,.72)}
+.card{margin:auto;width:100%;max-width:360px}
+.logo{font-size:68px;line-height:1.2}
+h1{margin:8px 0 6px;font-size:30px}
+#load{margin-bottom:20px;color:#b8cbe0}
+.wideBtn{width:100%;margin-top:14px;padding:15px}
+#challenge{margin-bottom:6px;padding:16px;border-radius:16px;background:#fff;color:#17263b}
+#link{width:100%;margin-top:10px;padding:10px;border:1px solid #c5cfdb;border-radius:10px;font-size:12px}
+#note{margin-top:8px;font-size:13px}
+[hidden]{display:none!important}
+.level{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:16px;text-align:left}
+.level i{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:24px;background:var(--c)}
+.level b{display:block;font-size:18px}
+.level small{display:block;margin-top:3px;font-size:13px;font-weight:400;color:#b8cbe0}
+#end .card{padding:28px 22px;border-radius:24px;background:#fff;color:#17263b;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+#result{font-size:44px;font-weight:800;margin:10px 0 2px}
+#end button{width:100%;margin-top:10px;padding:14px}
+#end button:not(.main){background:#e9eef5;color:#17263b}
+</style>
+</head>
+<body>
+<div id="menu" class="screen">
+  <div class="card">
+    <div class="logo">🌍</div>
+    <h1>Контурная карта</h1>
+    <p id="load">Загрузка карты…</p>
+    <div id="challenge" hidden><b id="challengeText"></b><button class="main wideBtn" id="accept" disabled>Принять вызов</button></div>
+    <button class="level" data-level="easy" disabled><i style="--c:#2faa6a">🧭</i><span><b>Лёгкий</b><small>Названия всех стран · 3 попытки</small></span></button>
+    <button class="level" data-level="medium" disabled><i style="--c:#e6a417">🗺️</i><span><b>Средний</b><small>Названия после ответа · 3 попытки</small></span></button>
+    <button class="level" data-level="hard" disabled><i style="--c:#d9534f">🔥</i><span><b>Сложный</b><small>Без названий на карте · 1 попытка</small></span></button>
+    <button class="main wideBtn" id="duel" disabled>⚔️ Вызвать друга</button>
+  </div>
+</div>
+<div id="end" class="screen" hidden>
+  <div class="card">
+    <div class="logo">🏆</div>
+    <h1 id="title">Игра окончена</h1>
+    <p id="result"></p>
+    <p>стран найдено</p>
+    <p id="versus"></p>
+    <button class="main" id="share" hidden>📨 Отправить вызов</button>
+    <input id="link" readonly hidden aria-label="Ссылка на вызов">
+    <p id="note"></p>
+    <button class="main" id="retry">Играть ещё раз</button>
+    <button id="home">В меню</button>
+  </div>
+</div>
+<main>
+<p id="info"></p>
+<p id="msg"></p>
+<canvas id="map"></canvas>
+<div id="tools"><button id="plus" aria-label="Приблизить">＋</button><button id="minus" aria-label="Отдалить">－</button><button class="main" id="skip">Пропустить ⏭</button><div class="wide"><button id="again">↻ Заново</button><button id="back">☰ Меню</button></div></div>
+</main>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); if (tg.isVersionAtLeast('7.7')) tg.disableVerticalSwipes(); }
+// Код ISO 3166 : название
+const names = Object.fromEntries("008:Албания,040:Австрия,056:Бельгия,070:Босния и Герцеговина,100:Болгария,112:Беларусь,191:Хорватия,203:Чехия,208:Дания,233:Эстония,246:Финляндия,250:Франция,276:Германия,300:Греция,348:Венгрия,352:Исландия,372:Ирландия,380:Италия,428:Латвия,440:Литва,442:Люксембург,498:Молдова,499:Черногория,528:Нидерланды,578:Норвегия,616:Польша,620:Португалия,642:Румыния,688:Сербия,703:Словакия,705:Словения,724:Испания,752:Швеция,756:Швейцария,804:Украина,807:Северная Македония,826:Великобритания,004:Афганистан,051:Армения,031:Азербайджан,050:Бангладеш,064:Бутан,104:Мьянма,116:Камбоджа,156:Китай,268:Грузия,356:Индия,360:Индонезия,364:Иран,368:Ирак,376:Израиль,392:Япония,400:Иордания,398:Казахстан,408:КНДР,410:Южная Корея,414:Кувейт,417:Киргизия,418:Лаос,422:Ливан,458:Малайзия,496:Монголия,524:Непал,512:Оман,586:Пакистан,608:Филиппины,634:Катар,682:Саудовская Аравия,144:Шри-Ланка,760:Сирия,762:Таджикистан,764:Таиланд,792:Турция,795:Туркменистан,784:ОАЭ,860:Узбекистан,704:Вьетнам,887:Йемен,012:Алжир,024:Ангола,204:Бенин,072:Ботсвана,854:Буркина-Фасо,108:Бурунди,120:Камерун,140:ЦАР,148:Чад,178:Республика Конго,180:ДР Конго,384:Кот-д’Ивуар,262:Джибути,818:Египет,226:Экваториальная Гвинея,232:Эритрея,748:Эсватини,231:Эфиопия,266:Габон,270:Гамбия,288:Гана,324:Гвинея,624:Гвинея-Бисау,404:Кения,426:Лесото,430:Либерия,434:Ливия,450:Мадагаскар,454:Малави,466:Мали,478:Мавритания,504:Марокко,508:Мозамбик,516:Намибия,562:Нигер,566:Нигерия,646:Руанда,686:Сенегал,694:Сьерра-Леоне,706:Сомали,710:ЮАР,728:Южный Судан,729:Судан,834:Танзания,768:Того,788:Тунис,800:Уганда,894:Замбия,716:Зимбабве,124:Канада,840:США,484:Мексика,320:Гватемала,084:Белиз,340:Гондурас,222:Сальвадор,558:Никарагуа,188:Коста-Рика,591:Панама,192:Куба,332:Гаити,214:Доминиканская Республика,388:Ямайка,032:Аргентина,068:Боливия,076:Бразилия,152:Чили,170:Колумбия,218:Эквадор,328:Гайана,600:Парагвай,604:Перу,740:Суринам,858:Уругвай,862:Венесуэла,643:Россия,036:Австралия,554:Новая Зеландия,598:Папуа — Новая Гвинея,242:Фиджи,090:Соломоновы Острова,548:Вануату,626:Восточный Тимор,096:Бруней,196:Кипр,275:Палестина,158:Тайвань,304:Гренландия,044:Багамы,780:Тринидад и Тобаго,630:Пуэрто-Рико,732:Западная Сахара".split(',').map(v => v.split(':')));
+const $ = id => document.getElementById(id);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const map = $('map'), ctx = map.getContext('2d', {alpha: false});
+let shapes = [], marked = [];
+const LEVELS = {
+  easy: {tries: 3, show: it => true},
+  medium: {tries: 3, show: it => it.found},
+  hard: {tries: 1, show: it => false}
+};
+let level = LEVELS.easy;
+// ===== Вызов другу =====
+// Сюда вставьте ссылку на своё мини-приложение, например 'https://t.me/my_bot/map'
+const APP_LINK = '';
+const ROUNDS = 10;
+let duel = null, creating = false, spent = 0, askedAt = 0, shareText = '', shareUrl = '';
+// в ссылке: версия, номер набора стран, сложность, результат и время соперника
+function readChallenge(text) {
+  const m = /^v1_(\d{1,10})_(easy|medium|hard)_(\d{1,2})_(\d{1,6})$/.exec(text || '');
+  return m && +m[3] <= ROUNDS ? {seed: +m[1], level: m[2], rival: {score: +m[3], time: +m[4]}} : null;
+}
+const query = new URLSearchParams(location.search);
+const incoming = readChallenge(tg?.initDataUnsafe?.start_param || query.get('startapp') || query.get('tgWebAppStartParam'));
+// одинаковое число seed даёт одинаковый порядок на любом устройстве
+function seeded(seed) {
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function pickRound(all, seed) {
+  const a = [...all].sort(), random = seeded(seed);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, ROUNDS);
+}
+const seconds = t => (t / 10).toFixed(1) + ' с'; // время хранится в десятых долях секунды
+let world, list, queue, current, score, done, tries, total = 0, locked = true, timer, items = {};
+let k = 1, tx = 0, ty = 0;
+
+function mainPart(f) { // самый крупный кусок страны: туда ставим подпись
+  if (f.geometry.type !== 'MultiPolygon') return f;
+  const parts = f.geometry.coordinates.map(c => ({type:'Feature', geometry:{type:'Polygon', coordinates:c}}));
+  return parts.sort((a, b) => d3.geoArea(b) - d3.geoArea(a))[0];
+}
+// цвета стран подобраны на глаз по присланной политической карте
+const colorOf = Object.fromEntries("788:#8e4f8e,004:#9a62a8,008:#d9708a,012:#fdf6c4,024:#b9c93c,031:#cf9a30,032:#b9c93c,036:#ffe92e,040:#fae878,044:#f6bfae,050:#c5de6e,051:#c9a07a,056:#d9708a,064:#e9a33c,068:#f5b428,070:#f6dc7c,072:#b8a07c,076:#d9c653,084:#c5de6e,090:#c4a79c,096:#fae878,100:#c3d06a,104:#b8a07c,108:#c8365a,112:#f5b428,116:#4f9a5c,120:#e2609a,124:#b9c93c,140:#e6e3d5,144:#f2c75c,148:#b9c93c,152:#fae878,156:#ffe92e,158:#fae878,170:#c4dc8c,178:#fce078,180:#b58a50,188:#f5b428,191:#c9a07a,192:#f4714a,196:#e9a33c,203:#c8642c,204:#b9c93c,208:#f4714a,214:#f2a0c0,218:#f8d84c,222:#f6dc7c,226:#9a62a8,231:#c9ad5c,232:#f3b8c8,233:#e9a33c,242:#c5de6e,246:#e6ee9c,250:#a4478f,262:#e8604a,266:#cf9a30,268:#f2c75c,270:#a4478f,275:#c3a04a,276:#c4a79c,288:#c8642c,300:#d6d682,304:#f4714a,320:#e2609a,324:#cf9a30,328:#fff04a,332:#d6b4d6,340:#c4d447,348:#93b988,352:#f5b428,356:#c3a04a,360:#e29a98,364:#dcebcc,368:#ffe92e,372:#f6bfae,376:#a4478f,380:#d6d682,384:#93b988,388:#fff04a,392:#a4478f,398:#cdb86a,400:#d9708a,404:#c9ad5c,408:#c9ad5c,410:#b9c93c,414:#e29a98,417:#d9708a,418:#fff04a,422:#e29a98,426:#9a62a8,428:#fdf6c4,430:#c5de6e,434:#f4a64e,440:#f6dc7c,442:#fae878,450:#f5a623,454:#d9708a,458:#e29a98,466:#e2609a,478:#fdf6c4,484:#f5b428,496:#d6b4d6,498:#e29a98,499:#e29a98,504:#93b988,508:#a9bc45,512:#8fbf4f,516:#fdf6c4,524:#f3b8c8,528:#e9a33c,548:#a4478f,554:#a9bc45,558:#fbdcc8,562:#bb9bd0,566:#e9a33c,578:#f5b428,586:#a9bc45,591:#e29a98,598:#c9ad5c,600:#c8642c,604:#a4478f,608:#f2c75c,616:#c5de6e,620:#c4a79c,624:#c8642c,626:#e9a33c,630:#d6b4d6,634:#b5579a,642:#f6dc7c,643:#e8314f,646:#c8365a,682:#e6e3d5,686:#d9c653,688:#d6b4d6,694:#fae878,703:#f5a623,704:#d6b4d6,705:#d6b4d6,706:#6fb3a8,710:#a9bc45,716:#f3b8c8,724:#f6dc7c,728:#dcebcc,729:#f2a0c0,732:#e9a33c,740:#fae878,748:#f5b428,752:#c4a79c,756:#93b988,760:#b9c93c,762:#d9708a,764:#ffe92e,768:#e2609a,780:#e29a98,784:#f5b428,792:#2f7d3c,795:#cf9a30,800:#c4d46a,804:#f2a0c0,807:#c9ad5c,818:#c9a07a,826:#4f9a5c,834:#fce078,840:#dd8a7e,854:#b9c93c,858:#f5a623,860:#fdf6c4,862:#f8d84c,887:#d6b4d6,894:#fbdcc8".split(',').map(v => v.split(':')));
+// территории без кода в наборе данных
+const otherColors = {'Antarctica':'#ffffff','Kosovo':'#d6b4d6','Somaliland':'#6fb3a8','N. Cyprus':'#e9a33c'};
+// самый крупный прямоугольник под текст w×h, целиком лежащий внутри контура
+function fitBox(rings, w, h) {
+  const edges = [];
+  rings.forEach(r => r.forEach((p, i) => { if (i) edges.push([r[i - 1], p]); }));
+  const xs = rings[0].map(p => p[0]), ys = rings[0].map(p => p[1]);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys), bw = Math.max(...xs) - x0, bh = Math.max(...ys) - y0;
+  const inside = (x, y) => edges.reduce((v, [a, b]) =>
+    (a[1] > y) !== (b[1] > y) && x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) ? !v : v, false);
+  const crosses = (a, b, l, t, r, d) => { // пересекает ли отрезок прямоугольник
+    let from = 0, to = 1;
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    for (const [p, q] of [[-dx, a[0] - l], [dx, r - a[0]], [-dy, a[1] - t], [dy, d - a[1]]]) {
+      if (p === 0) { if (q < 0) return false; continue; }
+      if (p < 0) from = Math.max(from, q / p); else to = Math.min(to, q / p);
+      if (from > to) return false;
+    }
+    return true;
+  };
+  const free = (x, y, z) => !edges.some(([a, b]) => crosses(a, b, x - w * z / 2, y - h * z / 2, x + w * z / 2, y + h * z / 2));
+  let best = {size: 0, x: 0, y: 0};
+  const N = 16, max = Math.min(bw / w, bh / h);
+  // сначала проверяются точки ближе к середине, чтобы название не прижималось к краю
+  const spots = [];
+  for (let i = 0; i <= N; i++) for (let j = 0; j <= N; j++) spots.push([i / N - 0.5, j / N - 0.5]);
+  spots.sort((a, b) => a[0] ** 2 + a[1] ** 2 - b[0] ** 2 - b[1] ** 2);
+  for (const [u, v] of spots) {
+    const x = x0 + bw * (u + 0.5), y = y0 + bh * (v + 0.5);
+    if (!inside(x, y) || !free(x, y, best.size * 1.02)) continue;
+    let lo = best.size * 1.02, hi = max;
+    for (let n = 0; n < 9; n++) { const m = (lo + hi) / 2; if (free(x, y, m)) lo = m; else hi = m; }
+    best = {size: lo, x, y};
+  }
+  return best;
+}
+// Наклон названий в градусах, определён на глаз по присланной карте.
+// Плюс: текст идёт вправо и вниз, минус: вправо и вверх.
+const angleOf = {
+  '304':-62, '372':-45, '578':-55, '752':78, '246':-78, '250':-48, '380':55,
+  '152':-82, '032':76, '604':65, '068':35, '600':40, '328':80, '740':75,
+  '504':-45, '732':-45, '478':-72, '729':-60, '706':-58, '404':-58, '800':-68,
+  '120':-65, '266':-70, '178':-60, '854':-45, '384':-55, '288':85,
+  '024':55, '516':70, '072':52, '716':40, '508':-60, '454':75, '450':-75,
+  '860':28, '795':25, '417':-25, '004':-40, '586':-45, '887':-22, '512':-55,
+  '704':68, '104':78, '608':72, '458':-45, '090':40, '554':-38
+};
+// самое крупное название под заданным углом, помещающееся внутри страны
+function fitAngle(rings, w, h, angle) {
+  const a = angle * Math.PI / 180, c = Math.cos(a), n = Math.sin(a);
+  const turned = rings.map(r => r.map(([x, y]) => [x * c + y * n, y * c - x * n]));
+  const b = fitBox(turned, w, h);
+  return {size: b.size, x: b.x * c - b.y * n, y: b.x * n + b.y * c, angle};
+}
+// угол берётся из таблицы; остальные названия горизонтальные,
+// а если так получается заметно крупнее, то повёрнуты на 90°
+function placeLabel(rings, w, h, angle) {
+  if (angle !== undefined) return fitAngle(rings, w, h, angle);
+  const flat = fitAngle(rings, w, h, 0), upright = fitAngle(rings, w, h, -90);
+  return upright.size > flat.size * 1.25 ? upright : flat;
+}
+function build() {
+  const projection = d3.geoEquirectangular().fitExtent([[0,150],[600,450]], {type:'Sphere'});
+  const path = d3.geoPath(projection);
+  const pending = [];
+  ctx.font = '10px Arial, sans-serif';
+  world.forEach(f => {
+    const id = String(f.id);
+    const fill = id === '010' ? '#ffffff' : colorOf[id] || otherColors[f.properties?.name] || '#d8d0b0';
+    // контур строится один раз, а при перерисовке используется готовым
+    const shape = {id, fill, path: new Path2D(path(f) || ''), box: path.bounds(f)};
+    shapes.push(shape);
+    if (!names[id]) return;
+    const part = mainPart(f), [x, y] = path.centroid(part);
+    const it = items[id] = {shape, x, y, size: 0, found: false};
+    pending.push(() => {
+      const rings = part.geometry.coordinates.map(r => r.map(p => projection(p)));
+      Object.assign(it, {spot: placeLabel(rings, ctx.measureText(names[id]).width + 2, 11, angleOf[id])});
+      it.size = it.spot.size;
+    });
+  });
+  list = Object.keys(items);
+  // места для названий считаются небольшими порциями, чтобы игра не зависала при запуске
+  (function work() {
+    const t = performance.now();
+    while (pending.length && performance.now() - t < 12) { ctx.font = '10px Arial, sans-serif'; pending.shift()(); }
+    render();
+    if (pending.length) setTimeout(work, 16);
+  })();
+}
+// Перерисовка не чаще одного раза за кадр и только когда что-то изменилось
+let frame = 0, ratio = 1;
+function render() { if (!frame) frame = requestAnimationFrame(draw); }
+function resize() {
+  // на экранах с высокой плотностью ограничиваем разрешение, чтобы рисовать быстрее
+  const side = Math.round(map.clientWidth * Math.min(window.devicePixelRatio || 1, 2));
+  if (side && map.width !== side) map.width = map.height = side;
+  ratio = map.width / 600;
+  render();
+}
+function draw() {
+  frame = 0;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#bfe2f7';
+  ctx.fillRect(0, 0, map.width, map.height);
+  ctx.setTransform(ratio * k, 0, 0, ratio * k, ratio * tx, ratio * ty);
+  const unit = 600 / (map.clientWidth || 600) / k; // один экранный пиксель в координатах карты
+  const left = -tx / k, top = -ty / k, right = (600 - tx) / k, bottom = (600 - ty) / k;
+  const visible = ([[x0, y0], [x1, y1]]) => x1 >= left && x0 <= right && y1 >= top && y0 <= bottom;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#6b6254';
+  ctx.lineWidth = 0.7 * unit;
+  for (const s of shapes) {
+    if (!visible(s.box)) continue; // страны за краем экрана не рисуются
+    ctx.fillStyle = s.fill; ctx.fill(s.path); ctx.stroke(s.path);
+  }
+  ctx.lineWidth = 3.5 * unit;
+  for (const it of marked) {
+    ctx.strokeStyle = it.ok ? '#00c853' : '#000';
+    ctx.setLineDash(it.ok ? [] : [5 * unit, 3 * unit]);
+    ctx.stroke(it.shape.path);
+  }
+  ctx.setLineDash([]);
+  ctx.font = '10px Arial, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(58,52,42,.6)';
+  for (const id in items) {
+    const it = items[id];
+    // что показывать, зависит от сложности; ещё пропускаем нерассчитанные и невидимые
+    if (!level.show(it) || !it.spot || !visible(it.shape.box)) continue;
+    ctx.save();
+    ctx.translate(it.spot.x, it.spot.y);
+    if (it.spot.angle) ctx.rotate(it.spot.angle * Math.PI / 180);
+    ctx.scale(it.size, it.size); // размер привязан к стране и меняется вместе с картой
+    ctx.fillText(names[id], 0, 0);
+    ctx.restore();
+  }
+}
+function clamp() {
+  k = Math.min(100, Math.max(1, k));
+  tx = Math.min(0, Math.max(600 - 600 * k, tx));
+  ty = k < 2 ? 300 - 300 * k : Math.min(-150 * k, Math.max(600 - 450 * k, ty));
+}
+function zoom(f, cx = 300, cy = 300) {
+  const nk = Math.min(100, Math.max(1, k * f)), r = nk / k;
+  tx = cx - (cx - tx) * r; ty = cy - (cy - ty) * r; k = nk;
+  clamp(); render();
+}
+function status() { $('info').textContent = `Найдено: ${score} из ${done} · всего стран: ${total}`; }
+function next() {
+  status();
+  if (!queue.length) {
+    locked = true; $('msg').textContent = `Конец игры! Найдено: ${score} из ${total}`;
+    showResult();
+  } else {
+    current = queue.pop(); tries = 0; locked = false; askedAt = Date.now();
+    $('msg').textContent = `Найдите: ${names[current]}`;
+  }
+  render();
+}
+function finish(ok) {
+  locked = true; done++; if (ok) score++;
+  spent += Date.now() - askedAt; // паузы между вопросами в счёт не идут
+  const it = items[current];
+  it.found = true;
+  it.ok = ok; marked.push(it);
+  if (!ok) { // показываем, где находится страна
+    k = Math.min(100, Math.max(k, 3, it.size ? 0.7 / it.size : 3)); tx = 300 - it.x * k; ty = 300 - it.y * k; clamp();
+    $('msg').textContent = `Вот где ${names[current]}`;
+  } else $('msg').textContent = 'Верно!';
+  status(); render();
+  timer = setTimeout(next, ok ? 1200 : 2800);
+}
+function showResult() {
+  $('result').textContent = `${score} из ${total}`; $('end').hidden = false;
+  $('title').textContent = 'Игра окончена'; $('versus').textContent = $('note').textContent = '';
+  $('share').hidden = !duel; $('link').hidden = true; $('retry').hidden = !!duel;
+  if (!duel) return;
+  const time = Math.min(999999, Math.round(spent / 100));
+  const base = APP_LINK || (location.protocol.startsWith('http') ? location.origin + location.pathname : '');
+  if (duel.rival) {
+    const diff = score - duel.rival.score || duel.rival.time - time;
+    $('title').textContent = diff > 0 ? 'Вы победили! 🎉' : diff < 0 ? 'Соперник победил' : 'Ничья 🤝';
+    $('versus').textContent = `Ваше время: ${seconds(time)}. Соперник: ${duel.rival.score} из ${total} за ${seconds(duel.rival.time)}`;
+    $('share').textContent = '📨 Отправить результат';
+    shareText = `Контурная карта: мой результат ${score} из ${total} за ${seconds(time)}. У тебя было ${duel.rival.score} из ${total} за ${seconds(duel.rival.time)}.`;
+    shareUrl = base;
+  } else {
+    $('versus').textContent = `Время ответов: ${seconds(time)}`;
+    $('share').textContent = '📨 Отправить вызов';
+    shareText = `Бросаю тебе вызов в «Контурной карте»! Мой результат: ${score} из ${total} за ${seconds(time)}. Побьёшь?`;
+    shareUrl = base && `${base}?startapp=v1_${duel.seed}_${duel.level}_${score}_${time}`;
+  }
+  if (!shareUrl) {
+    $('share').hidden = true;
+    $('note').textContent = 'Чтобы отправить ссылку, разместите игру в интернете и укажите APP_LINK.';
+  }
+}
+function share() {
+  if (tg?.initData) {
+    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`);
+    return;
+  }
+  $('link').value = shareUrl; $('link').hidden = false; $('link').select();
+  const manual = () => $('note').textContent = 'Скопируйте ссылку из поля и отправьте другу.';
+  if (navigator.clipboard) navigator.clipboard.writeText(`${shareText} ${shareUrl}`).then(() => $('note').textContent = 'Скопировано! Отправьте другу.', manual);
+  else manual();
+}
+function menuMode(on) {
+  creating = on;
+  $('load').textContent = on ? 'Выберите сложность вызова' : 'Выберите сложность';
+  $('duel').textContent = on ? '← Обычная игра' : '⚔️ Вызвать друга';
+}
+function play(name) { level = LEVELS[name]; $('menu').hidden = true; resize(); start(); }
+function pick(id) {
+  if (locked || !items[id] || items[id].found) return;
+  if (id === current) return finish(true);
+  if (++tries >= level.tries) return finish(false);
+  $('msg').textContent = `Не та страна. Найдите: ${names[current]} (осталось попыток: ${level.tries - tries})`;
+}
+function start() {
+  clearTimeout(timer); $('end').hidden = true;
+  for (const id in items) items[id].found = false;
+  marked = [];
+  queue = duel ? pickRound(list, duel.seed).reverse() : shuffle([...list]);
+  total = queue.length; spent = 0; score = done = 0; $('again').hidden = !!duel; k = 1; tx = ty = 0; next();
+}
+// перетаскивание, масштаб двумя пальцами и нажатие
+function point(e) {
+  const r = map.getBoundingClientRect(), side = map.clientWidth;
+  return {x: (e.clientX - r.left - map.clientLeft) * 600 / side, y: (e.clientY - r.top - map.clientTop) * 600 / side};
+}
+// какая страна находится под пальцем
+function countryAt(p) {
+  const x = (p.x - tx) / k, y = (p.y - ty) / k;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    const s = shapes[i], [[x0, y0], [x1, y1]] = s.box;
+    if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && ctx.isPointInPath(s.path, x, y)) return s.id;
+  }
+}
+const fingers = new Map();
+let tap = null;
+map.addEventListener('pointerdown', e => {
+  map.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, point(e));
+  tap = fingers.size === 1 ? {x: e.clientX, y: e.clientY} : null;
+});
+map.addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId)) return;
+  const before = [...fingers.values()], old = fingers.get(e.pointerId), p = point(e);
+  fingers.set(e.pointerId, p);
+  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap = null;
+  if (fingers.size === 1) {
+    if (!tap) { tx += p.x - old.x; ty += p.y - old.y; clamp(); render(); }
+  } else if (fingers.size === 2) {
+    const after = [...fingers.values()];
+    const dist = a => Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+    const mid = a => [(a[0].x + a[1].x) / 2, (a[0].y + a[1].y) / 2];
+    const m0 = mid(before), m1 = mid(after);
+    tx += m1[0] - m0[0]; ty += m1[1] - m0[1];
+    zoom(dist(after) / (dist(before) || 1), ...m1);
+  }
+});
+function release(e) {
+  fingers.delete(e.pointerId);
+  if (tap && e.type === 'pointerup') {
+    pick(countryAt(point(e)));
+    render();
+  }
+  tap = null;
+}
+map.addEventListener('pointerup', release);
+map.addEventListener('pointercancel', release);
+map.addEventListener('wheel', e => { e.preventDefault(); const p = point(e); zoom(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); }, {passive:false});
+$('plus').onclick = () => zoom(1.6);
+$('minus').onclick = () => zoom(1 / 1.6);
+$('skip').onclick = () => { if (!locked) finish(false); };
+$('again').onclick = () => { if (world) start(); };
+const buttons = document.querySelectorAll('#menu button');
+buttons.forEach(b => b.onclick = () => {
+  duel = creating ? {seed: Math.floor(Math.random() * 1e9), level: b.dataset.level} : null;
+  play(b.dataset.level);
+});
+$('duel').onclick = () => menuMode(!creating);
+$('accept').onclick = () => { duel = incoming; play(incoming.level); };
+$('share').onclick = share;
+if (incoming) {
+  const hard = {easy: 'лёгкий', medium: 'средний', hard: 'сложный'}[incoming.level];
+  $('challengeText').textContent = `⚔️ Вам бросили вызов! Уровень ${hard}. Побейте ${incoming.rival.score} из ${ROUNDS} за ${seconds(incoming.rival.time)}.`;
+  $('challenge').hidden = false;
+}
+$('back').onclick = $('home').onclick = () => { clearTimeout(timer); locked = true; $('end').hidden = true; menuMode(false); $('menu').hidden = false; };
+$('retry').onclick = start;
+window.addEventListener('resize', resize);
+resize();
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(t => { world = topojson.feature(t, t.objects.countries).features; build(); $('load').textContent = 'Выберите сложность'; buttons.forEach(b => b.disabled = false); $('duel').disabled = $('accept').disabled = false; })
+  .catch(() => $('load').textContent = 'Не удалось загрузить карту. Проверьте интернет и откройте игру снова.');
+</script>
+</body>
+</html>
