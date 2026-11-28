@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Контурная карта</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-array@3.2.4/dist/d3-array.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/dist/d3-geo.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -12,7 +13,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100vh;padding:12px;background:radial-gradient(circle at 50% 0,#1f4e79,#0c1b2e 70%) fixed;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
 main{max-width:700px;margin:auto}
-canvas{width:100%;max-width:max(280px,calc(100vh - 230px));margin:0 auto;aspect-ratio:1;box-sizing:content-box;background:#bfe2f7;border:0;border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.4);touch-action:none;user-select:none;cursor:grab;display:block}
+canvas{width:100%;max-width:max(280px,calc(100vh - 280px));margin:0 auto;aspect-ratio:1;box-sizing:content-box;background:#bfe2f7;border:0;border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.4);touch-action:none;user-select:none;cursor:grab;display:block}
 canvas:active{cursor:grabbing}
 button{font-family:inherit;font-size:15px;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.1);padding:12px 8px;cursor:pointer;transition:transform .1s,background .2s}
 button:hover:enabled{background:rgba(255,255,255,.18)}
@@ -25,7 +26,9 @@ p{margin:0}
 #info{display:inline-block;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.1);font-size:13px}
 #msg{margin:10px 0 12px;padding:14px;min-height:56px;border-radius:16px;background:#fff;color:#17263b;font-size:19px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 #tools{display:grid;grid-template-columns:1fr 1fr 2.4fr;gap:8px;margin-top:12px}
-#tools .wide{grid-column:span 3;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tools .wide{grid-column:span 3;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+#tools .wide button{font-size:13px;padding:12px 2px;white-space:nowrap}
+#hint{max-height:112px;overflow-y:auto;font-size:14px;line-height:1.5;margin:-4px 0 12px;padding:10px;border-radius:12px;background:#ffd45c;color:#17263b;font-weight:600}
 #tools #plus,#tools #minus{font-size:22px;padding:8px}
 .screen{position:fixed;inset:0;z-index:1;display:flex;overflow:auto;padding:20px}
 .screen[hidden]{display:none}
@@ -40,6 +43,13 @@ h1{margin:8px 0 6px;font-size:30px}
 #link{width:100%;margin-top:10px;padding:10px;border:1px solid #c5cfdb;border-radius:10px;font-size:12px}
 #note{margin-top:8px;font-size:13px}
 [hidden]{display:none!important}
+#lobby{background:radial-gradient(circle at 50% 0,#1f4e79,#0c1b2e 70%)}
+#lobby button,#lobby input{width:100%;margin-top:12px}
+#lobbyText{margin-top:8px;color:#b8cbe0;line-height:1.5}
+#settings label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:14px;text-align:left}
+#settings select{width:160px;padding:9px;border:0;border-radius:10px;background:#fff;color:#17263b;font-size:14px}
+#settings select:disabled{opacity:1;-webkit-appearance:none;appearance:none}
+#lobby .logo{font-size:44px}
 .level{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:16px;text-align:left}
 .level i{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:24px;background:var(--c)}
 .level b{display:block;font-size:18px}
@@ -60,7 +70,27 @@ h1{margin:8px 0 6px;font-size:30px}
     <button class="level" data-level="easy" disabled><i style="--c:#2faa6a">🧭</i><span><b>Лёгкий</b><small>Названия всех стран · 3 попытки</small></span></button>
     <button class="level" data-level="medium" disabled><i style="--c:#e6a417">🗺️</i><span><b>Средний</b><small>Названия после ответа · 3 попытки</small></span></button>
     <button class="level" data-level="hard" disabled><i style="--c:#d9534f">🔥</i><span><b>Сложный</b><small>Без названий на карте · 1 попытка</small></span></button>
-    <button class="main wideBtn" id="duel" disabled>⚔️ Вызвать друга</button>
+    <button class="main wideBtn" id="live" disabled>⚡ Лобби: играть вдвоём</button>
+    <button class="wideBtn" id="duel" disabled>⚔️ Вызов на потом</button>
+    <button class="wideBtn" id="rejoin" hidden>↩ Вернуться в мою комнату</button>
+  </div>
+</div>
+<div id="lobby" class="screen" hidden>
+  <div class="card">
+    <div class="logo">⚡</div>
+    <h1 id="lobbyTitle">Игра вдвоём</h1>
+    <p id="lobbyText"></p>
+    <button class="main" id="invite" hidden>📨 Отправить вызов другу</button>
+    <button id="copy" hidden>Скопировать ссылку</button>
+    <div id="settings" hidden>
+      <label>Сложность<select id="setLevel"><option value="easy">Лёгкий</option><option value="medium" selected>Средний</option><option value="hard">Сложный</option></select></label>
+      <label>Стран в игре<select id="setRounds"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+      <label>Секунд на страну<select id="setTime"><option>15</option><option selected>30</option><option>60</option></select></label>
+      <label>Подсказок за игру<select id="setHints"><option value="0">Без подсказок</option><option>1</option><option>3</option><option selected>5</option><option>10</option><option value="-1">Без ограничения</option></select></label>
+    </div>
+    <button class="main" id="startGame" hidden disabled>▶ Начать игру</button>
+    <input id="roomLink" readonly hidden aria-label="Ссылка в комнату">
+    <button id="leave">Отмена</button>
   </div>
 </div>
 <div id="end" class="screen" hidden>
@@ -68,7 +98,7 @@ h1{margin:8px 0 6px;font-size:30px}
     <div class="logo">🏆</div>
     <h1 id="title">Игра окончена</h1>
     <p id="result"></p>
-    <p>стран найдено</p>
+    <p id="caption">стран найдено</p>
     <p id="versus"></p>
     <button class="main" id="share" hidden>📨 Отправить вызов</button>
     <input id="link" readonly hidden aria-label="Ссылка на вызов">
@@ -80,8 +110,9 @@ h1{margin:8px 0 6px;font-size:30px}
 <main>
 <p id="info"></p>
 <p id="msg"></p>
+<p id="hint" hidden></p>
 <canvas id="map"></canvas>
-<div id="tools"><button id="plus" aria-label="Приблизить">＋</button><button id="minus" aria-label="Отдалить">－</button><button class="main" id="skip">Пропустить ⏭</button><div class="wide"><button id="again">↻ Заново</button><button id="back">☰ Меню</button></div></div>
+<div id="tools"><button id="plus" aria-label="Приблизить">＋</button><button id="minus" aria-label="Отдалить">－</button><button class="main" id="skip">Пропустить ⏭</button><div class="wide"><button id="tip">💡 Подсказка</button><button id="again">↻ Заново</button><button id="back">☰ Меню</button></div></div>
 </main>
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
@@ -119,10 +150,10 @@ function seeded(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function pickRound(all, seed) {
+function pickRound(all, seed, count = ROUNDS) {
   const a = [...all].sort(), random = seeded(seed);
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a.slice(0, ROUNDS);
+  return a.slice(0, count);
 }
 const seconds = t => (t / 10).toFixed(1) + ' с'; // время хранится в десятых долях секунды
 let world, list, queue, current, score, done, tries, total = 0, locked = true, timer, items = {};
@@ -196,12 +227,12 @@ function placeLabel(rings, w, h, angle) {
   const flat = fitAngle(rings, w, h, 0), upright = fitAngle(rings, w, h, -90);
   return upright.size > flat.size * 1.25 ? upright : flat;
 }
-function build() {
+function build(near) {
   const projection = d3.geoEquirectangular().fitExtent([[0,150],[600,450]], {type:'Sphere'});
   const path = d3.geoPath(projection);
   const pending = [];
   ctx.font = '10px Arial, sans-serif';
-  world.forEach(f => {
+  world.forEach((f, index) => {
     const id = String(f.id);
     const fill = id === '010' ? '#ffffff' : colorOf[id] || otherColors[f.properties?.name] || '#d8d0b0';
     // контур строится один раз, а при перерисовке используется готовым
@@ -209,7 +240,7 @@ function build() {
     shapes.push(shape);
     if (!names[id]) return;
     const part = mainPart(f), [x, y] = path.centroid(part);
-    const it = items[id] = {shape, x, y, size: 0, found: false};
+    const it = items[id] = {shape, x, y, km2: d3.geoArea(f) * 6371 * 6371, lat: d3.geoCentroid(part)[1], near: (near[index] || []).map(i => String(world[i].id)).filter(n => names[n]), size: 0, found: false};
     pending.push(() => {
       const rings = part.geometry.coordinates.map(r => r.map(p => projection(p)));
       Object.assign(it, {spot: placeLabel(rings, ctx.measureText(names[id]).width + 2, 11, angleOf[id])});
@@ -283,6 +314,65 @@ function zoom(f, cx = 300, cy = 300) {
   tx = cx - (cx - tx) * r; ty = cy - (cy - ty) * r; k = nk;
   clamp(); render();
 }
+// Подсказка: в какой части света находится страна
+const continents = {
+  'в Европе': '008 040 056 070 100 112 191 203 208 233 246 250 276 300 348 352 372 380 428 440 442 498 499 528 578 616 620 642 688 703 705 724 752 756 804 807 826',
+  'в Азии': '004 051 031 050 064 104 116 156 268 356 360 364 368 376 392 400 408 410 414 417 418 422 458 496 524 512 586 608 634 682 144 760 762 764 784 795 860 704 887 626 096 196 275 158',
+  'в Африке': '012 024 204 072 854 108 120 140 148 178 180 384 262 818 226 232 748 231 266 270 288 324 624 404 426 430 434 450 454 466 478 504 508 516 562 566 646 686 694 706 710 728 729 834 768 788 800 894 716 732',
+  'в Северной Америке': '124 840 484 320 084 340 222 558 188 591 192 332 214 388 304 044 780 630',
+  'в Южной Америке': '032 068 076 152 170 218 328 600 604 740 858 862',
+  'в Океании': '036 554 598 242 090 548',
+  'и в Европе, и в Азии': '643 792 398',
+};
+// столицы; для спорных и неоднозначных случаев подсказка пропускается
+const capitals = Object.fromEntries("008:Тирана;040:Вена;056:Брюссель;070:Сараево;100:София;112:Минск;191:Загреб;203:Прага;208:Копенгаген;233:Таллин;246:Хельсинки;250:Париж;276:Берлин;300:Афины;348:Будапешт;352:Рейкьявик;372:Дублин;380:Рим;428:Рига;440:Вильнюс;442:Люксембург;498:Кишинёв;499:Подгорица;528:Амстердам;578:Осло;616:Варшава;620:Лиссабон;642:Бухарест;688:Белград;703:Братислава;705:Любляна;724:Мадрид;752:Стокгольм;756:Берн;804:Киев;807:Скопье;826:Лондон;643:Москва;004:Кабул;051:Ереван;031:Баку;050:Дакка;064:Тхимпху;104:Нейпьидо;116:Пномпень;156:Пекин;268:Тбилиси;356:Нью-Дели;360:Джакарта;364:Тегеран;368:Багдад;392:Токио;400:Амман;398:Астана;408:Пхеньян;410:Сеул;414:Эль-Кувейт;417:Бишкек;418:Вьентьян;422:Бейрут;458:Куала-Лумпур;496:Улан-Батор;524:Катманду;512:Маскат;586:Исламабад;608:Манила;634:Доха;682:Эр-Рияд;144:Шри-Джаяварденепура-Котте;760:Дамаск;762:Душанбе;764:Бангкок;792:Анкара;795:Ашхабад;784:Абу-Даби;860:Ташкент;704:Ханой;887:Сана;626:Дили;096:Бандар-Сери-Бегаван;196:Никосия;158:Тайбэй;012:Алжир;024:Луанда;204:Порто-Ново;072:Габороне;854:Уагадугу;108:Гитега;120:Яунде;140:Банги;148:Нджамена;178:Браззавиль;180:Киншаса;384:Ямусукро;262:Джибути;818:Каир;232:Асмэра;748:Мбабане;231:Аддис-Абеба;266:Либревиль;270:Банжул;288:Аккра;324:Конакри;624:Бисау;404:Найроби;426:Масеру;430:Монровия;434:Триполи;450:Антананариву;454:Лилонгве;466:Бамако;478:Нуакшот;504:Рабат;508:Мапуту;516:Виндхук;562:Ниамей;566:Абуджа;646:Кигали;686:Дакар;694:Фритаун;706:Могадишо;710:Претория, Кейптаун и Блумфонтейн (три столицы);728:Джуба;729:Хартум;834:Додома;768:Ломе;788:Тунис;800:Кампала;894:Лусака;716:Хараре;124:Оттава;840:Вашингтон;484:Мехико;320:Гватемала;084:Бельмопан;340:Тегусигальпа;222:Сан-Сальвадор;558:Манагуа;188:Сан-Хосе;591:Панама;192:Гавана;332:Порт-о-Пренс;214:Санто-Доминго;388:Кингстон;304:Нуук;044:Нассау;780:Порт-оф-Спейн;630:Сан-Хуан;032:Буэнос-Айрес;068:Сукре (правительство находится в Ла-Пасе);076:Бразилиа;152:Сантьяго;170:Богота;218:Кито;328:Джорджтаун;600:Асунсьон;604:Лима;740:Парамарибо;858:Монтевидео;862:Каракас;036:Канберра;554:Веллингтон;598:Порт-Морсби;242:Сува;090:Хониара;548:Порт-Вила".split(';').map(v => v.split(':')));
+let hintList = [], hintStep = 0;
+function sizeAndPlace(it) {
+  const size = it.km2 > 2000000 ? 'огромная' : it.km2 > 500000 ? 'большая' : it.km2 > 100000 ? 'средняя по размеру' : 'небольшая';
+  const side = Math.abs(it.lat) < 5 ? 'у экватора' : it.lat > 0 ? 'севернее экватора' : 'южнее экватора';
+  return `Это ${size} страна, ${side}`;
+}
+// пять подсказок в случайном порядке
+function makeHints(id) {
+  const list = [];
+  const place = Object.keys(continents).find(key => continents[key].split(' ').includes(id));
+  if (place) list.push(() => `🌍 Находится ${place}`);
+  list.push(() => {
+    const near = items[id].near.slice(0, 3).map(n => names[n]);
+    return near.length ? `🤝 Среди соседей: ${near.join(', ')}` : '🌊 На этой карте у неё нет сухопутных соседей';
+  });
+  if (capitals[id]) list.push(() => `🏛️ Столица: ${capitals[id]}`);
+  list.push(() => `📏 ${sizeAndPlace(items[id])}`);
+  list.push(() => { showArea(id); return '🔍 Приблизил район: ищите здесь'; });
+  // вдвоём порядок у обоих игроков одинаковый, чтобы было честно
+  const random = live ? seeded(live.seed + live.n) : Math.random;
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return list;
+}
+// приближаем район со сдвигом, чтобы страна не оказалась точно в центре
+function showArea(id) {
+  const shift = () => (Math.random() - 0.5) * 90;
+  k = 3; tx = 300 - (items[id].x + shift()) * k; ty = 300 - (items[id].y + shift()) * k;
+  clamp(); render();
+}
+function tipLabel() {
+  const left = live?.hintsLeft; // -1 значит без ограничения
+  const used = hintStep > 0 && hintStep >= hintList.length;
+  $('tip').textContent = left >= 0 ? `💡 Подсказка (${left})` : hintStep ? `💡 Ещё ${hintStep}/${hintList.length}` : '💡 Подсказка';
+  $('tip').disabled = used || left === 0;
+}
+function showHint() {
+  if (locked) return;
+  if (!hintStep) hintList = makeHints(current);
+  if (hintStep >= hintList.length || live?.hintsLeft === 0) return;
+  if (live?.hintsLeft > 0) live.hintsLeft--;
+  const line = document.createElement('div');
+  line.textContent = hintList[hintStep++]();
+  $('hint').appendChild(line); $('hint').hidden = false;
+  $('hint').scrollTop = $('hint').scrollHeight;
+  tipLabel();
+}
+const clearHint = () => { $('hint').textContent = ''; $('hint').hidden = true; hintStep = 0; tipLabel(); };
 function status() { $('info').textContent = `Найдено: ${score} из ${done} · всего стран: ${total}`; }
 function next() {
   status();
@@ -290,7 +380,7 @@ function next() {
     locked = true; $('msg').textContent = `Конец игры! Найдено: ${score} из ${total}`;
     showResult();
   } else {
-    current = queue.pop(); tries = 0; locked = false; askedAt = Date.now();
+    current = queue.pop(); tries = 0; locked = false; askedAt = Date.now(); clearHint();
     $('msg').textContent = `Найдите: ${names[current]}`;
   }
   render();
@@ -309,6 +399,7 @@ function finish(ok) {
   timer = setTimeout(next, ok ? 1200 : 2800);
 }
 function showResult() {
+  $('caption').textContent = 'стран найдено'; $('retry').textContent = 'Играть ещё раз';
   $('result').textContent = `${score} из ${total}`; $('end').hidden = false;
   $('title').textContent = 'Игра окончена'; $('versus').textContent = $('note').textContent = '';
   $('share').hidden = !duel; $('link').hidden = true; $('retry').hidden = !!duel;
@@ -333,30 +424,35 @@ function showResult() {
     $('note').textContent = 'Чтобы отправить ссылку, разместите игру в интернете и укажите APP_LINK.';
   }
 }
-function share() {
-  if (tg?.initData) {
-    tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`);
-    return;
-  }
-  $('link').value = shareUrl; $('link').hidden = false; $('link').select();
-  const manual = () => $('note').textContent = 'Скопируйте ссылку из поля и отправьте другу.';
-  if (navigator.clipboard) navigator.clipboard.writeText(`${shareText} ${shareUrl}`).then(() => $('note').textContent = 'Скопировано! Отправьте другу.', manual);
-  else manual();
+// открывает в Telegram список чатов: остаётся выбрать друга
+function shareToChats(url, text) {
+  const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;
+  // внутри Telegram открываем список прямо в приложении
+  if (tg?.initData && tg.isVersionAtLeast('6.1')) tg.openTelegramLink(link);
+  // в обычном браузере открываем новую вкладку, чтобы игра и комната не закрылись
+  else window.open(link, '_blank', 'noopener');
 }
+function share() { shareToChats(shareUrl, shareText); }
 function menuMode(on) {
   creating = on;
   $('load').textContent = on ? 'Выберите сложность вызова' : 'Выберите сложность';
-  $('duel').textContent = on ? '← Обычная игра' : '⚔️ Вызвать друга';
+  $('duel').textContent = on ? '← Обычная игра' : '⚔️ Вызов на потом';
 }
 function play(name) { level = LEVELS[name]; $('menu').hidden = true; resize(); start(); }
 function pick(id) {
   if (locked || !items[id] || items[id].found) return;
+  if (live) {
+    if (id === current) return claim(true);
+    if (++tries >= level.tries) return claim(false);
+    $('msg').textContent = `Не та. Найдите: ${names[current]} (осталось попыток: ${level.tries - tries})`;
+    return;
+  }
   if (id === current) return finish(true);
   if (++tries >= level.tries) return finish(false);
   $('msg').textContent = `Не та страна. Найдите: ${names[current]} (осталось попыток: ${level.tries - tries})`;
 }
 function start() {
-  clearTimeout(timer); $('end').hidden = true;
+  clearTimeout(timer); $('end').hidden = true; clearHint();
   for (const id in items) items[id].found = false;
   marked = [];
   queue = duel ? pickRound(list, duel.seed).reverse() : shuffle([...list]);
@@ -412,28 +508,283 @@ map.addEventListener('pointercancel', release);
 map.addEventListener('wheel', e => { e.preventDefault(); const p = point(e); zoom(e.deltaY < 0 ? 1.25 : 0.8, p.x, p.y); }, {passive:false});
 $('plus').onclick = () => zoom(1.6);
 $('minus').onclick = () => zoom(1 / 1.6);
-$('skip').onclick = () => { if (!locked) finish(false); };
+$('tip').onclick = showHint;
+$('skip').onclick = () => { if (!locked) live ? claim(false) : finish(false); };
 $('again').onclick = () => { if (world) start(); };
 const buttons = document.querySelectorAll('#menu button');
 buttons.forEach(b => b.onclick = () => {
+  closeRoom();
   duel = creating ? {seed: Math.floor(Math.random() * 1e9), level: b.dataset.level} : null;
   play(b.dataset.level);
 });
 $('duel').onclick = () => menuMode(!creating);
-$('accept').onclick = () => { duel = incoming; play(incoming.level); };
+$('accept').onclick = () => { closeRoom(); duel = incoming; play(incoming.level); };
 $('share').onclick = share;
 if (incoming) {
   const hard = {easy: 'лёгкий', medium: 'средний', hard: 'сложный'}[incoming.level];
   $('challengeText').textContent = `⚔️ Вам бросили вызов! Уровень ${hard}. Побейте ${incoming.rival.score} из ${ROUNDS} за ${seconds(incoming.rival.time)}.`;
   $('challenge').hidden = false;
 }
-$('back').onclick = $('home').onclick = () => { clearTimeout(timer); locked = true; $('end').hidden = true; menuMode(false); $('menu').hidden = false; };
-$('retry').onclick = start;
+$('back').onclick = $('home').onclick = $('leave').onclick = () => { if (live?.host && !live.playing) store.set(null); toMenu(); };
+$('retry').onclick = () => { if (!live) return start(); if (live.host && live.conn?.open) { $('retry').hidden = true; begin(); } };
 window.addEventListener('resize', resize);
 resize();
+// ===== Игра вдвоём в одно время =====
+// Телефоны связываются через PeerJS. Хозяин комнаты решает, кто был быстрее.
+let live = null;
+const ALLOWED = {level: ['easy', 'medium', 'hard'], rounds: [5, 10, 15, 20], time: [15, 30, 60], hints: [0, 1, 3, 5, 10, -1]};
+const SELECTS = {level: 'setLevel', rounds: 'setRounds', time: 'setTime', hints: 'setHints'};
+const validConfig = c => !!c && Object.keys(ALLOWED).every(key => ALLOWED[key].includes(c[key]));
+const readConfig = () => Object.fromEntries(Object.entries(SELECTS).map(([key, id]) => [key, key === 'level' ? $(id).value : Number($(id).value)]));
+function showSettings(config, editable) {
+  for (const [key, id] of Object.entries(SELECTS)) { $(id).value = String(config[key]); $(id).disabled = !editable; }
+  $('settings').hidden = false;
+}
+const roomMatch = /^r1_([a-z0-9]{10})_(easy|medium|hard)$/;
+const invited = roomMatch.exec(tg?.initDataUnsafe?.start_param || query.get('startapp') || query.get('tgWebAppStartParam') || '');
+const peerName = code => 'f1ndbetter-' + code;
+const store = {
+  get() { try { const v = JSON.parse(localStorage.getItem('room')); return v && Date.now() - v.at < 900000 ? v : null; } catch (e) { return null; } },
+  set(v) { try { v ? localStorage.setItem('room', JSON.stringify(v)) : localStorage.removeItem('room'); } catch (e) {} }
+};
+function newCode() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(10)), n => 'abcdefghijklmnopqrstuvwxyz0123456789'[n % 36]).join('');
+}
+function lobby(title, text, canInvite = false) {
+  $('lobby').hidden = false; $('menu').hidden = true; $('end').hidden = true;
+  $('lobbyTitle').textContent = title; $('lobbyText').textContent = text;
+  $('invite').hidden = $('copy').hidden = !canInvite; $('roomLink').hidden = true;
+  $('settings').hidden = $('startGame').hidden = true;
+}
+function closeRoom() {
+  const room = live;
+  live = null;
+  if (!room) return;
+  clearInterval(room.pulse); room.timers.forEach(clearTimeout);
+  try { room.conn?.send({t: 'bye'}); } catch (e) {}
+  setTimeout(() => room.peer?.destroy(), 200); // даём прощальному сообщению уйти
+}
+function toMenu() {
+  closeRoom(); clearTimeout(timer); locked = true; menuMode(false);
+  $('lobby').hidden = $('end').hidden = true; $('menu').hidden = false;
+  $('rejoin').hidden = !store.get();
+}
+function fail(text) { closeRoom(); locked = true; lobby('Связь прервана', text); $('leave').textContent = 'В меню'; }
+const later = (fn, ms) => { const room = live; room.timers.push(setTimeout(() => { if (live === room) fn(); }, ms)); };
+function send(data) { if (live?.conn?.open) live.conn.send(data); }
+function newRoom(host, code, levelName) {
+  closeRoom(); clearTimeout(timer); locked = true;
+  live = {host, code, levelName, conn: null, peer: null, timers: [], playing: false, heard: Date.now()};
+  $('leave').textContent = 'Отмена';
+  if (!window.Peer) { fail('Не загрузился модуль связи. Проверьте интернет и откройте игру заново.'); return false; }
+  const room = live;
+  room.peer = host ? new Peer(peerName(code)) : new Peer();
+  room.peer.on('disconnected', () => { if (live === room) later(() => { if (!room.peer.destroyed) room.peer.reconnect(); }, 1500); });
+  return true;
+}
+function wire(conn) {
+  const room = live;
+  room.conn = conn; room.heard = Date.now();
+  conn.on('data', data => { if (live === room && room.conn === conn) { room.heard = Date.now(); receive(data); } });
+  conn.on('close', () => {
+    if (live !== room || room.conn !== conn) return;
+    if (room.host && !room.started) return guestLeft(); // игра ещё не началась: ждём в лобби
+    if (!room.joined) { room.conn = null; clearInterval(room.pulse); return; }
+    fail('Соперник вышел из игры.');
+  });
+  // проверяем, что соперник всё ещё на связи
+  clearInterval(room.pulse);
+  room.pulse = setInterval(() => {
+    send({t: 'ping'});
+    if (Date.now() - room.heard > 25000) { if (room.host && !room.started) { try { conn.close(); } catch (e) {} guestLeft(); } else fail('Соперник не отвечает.'); }
+  }, 4000);
+}
+function waitingRoom() { // хозяин ждёт соперника или уже видит его в лобби
+  const here = !!live.joined;
+  lobby(here ? 'Соперник в лобби ✅' : 'Комната готова', here ? 'Настройте игру и нажмите «Начать».' : 'Отправьте вызов другу и не закрывайте игру. Настройки можно менять.', !here);
+  showSettings(live.config, true);
+  $('startGame').hidden = false; $('startGame').disabled = !here;
+}
+function guestLeft() {
+  live.joined = false; live.conn = null; clearInterval(live.pulse);
+  waitingRoom();
+}
+function hostRoom(config, code = newCode()) {
+  lobby('Создаём комнату…', 'Подождите несколько секунд.');
+  if (!newRoom(true, code, config.level)) return;
+  const room = live;
+  room.config = config;
+  const timeout = setTimeout(() => { if (live === room && !room.ready) fail('Не удалось создать комнату. Проверьте интернет и попробуйте снова.'); }, 15000);
+  room.timers.push(timeout);
+  room.peer.on('open', () => {
+    if (live !== room || room.conn) return;
+    room.ready = true;
+    store.set({code, config: room.config, at: Date.now()});
+    waitingRoom();
+  });
+  room.peer.on('connection', conn => {
+    conn.on('open', () => {
+      if (live !== room || room.joined) { conn.send({t: 'busy'}); setTimeout(() => conn.close(), 500); return; }
+      wire(conn);
+    });
+    // приветствие может прийти раньше, чем мы начали слушать, поэтому гость его повторяет
+  });
+  room.peer.on('error', e => {
+    if (live !== room || room.conn) return;
+    if (e.type === 'unavailable-id') fail('Комната ещё занята. Подождите минуту или создайте новую.');
+    else if (!room.ready) fail('Ошибка связи. Проверьте интернет и попробуйте снова.');
+  });
+}
+function joinRoom(code, levelName) {
+  lobby('Подключаемся…', 'Соперник должен держать игру открытой.');
+  if (!newRoom(false, code, levelName)) return;
+  const room = live;
+  let attempt = null;
+  const connect = () => {
+    if (room.joined || room.peer.destroyed) return;
+    const old = attempt;
+    attempt = room.conn = null; // сначала забываем старую попытку, потом закрываем её
+    old?.close();
+    const conn = attempt = room.peer.connect(peerName(code), {reliable: true});
+    conn.on('open', () => {
+      if (live !== room || attempt !== conn) return;
+      wire(conn); send({t: 'hello'});
+    });
+  };
+  // если хозяин ненадолго свернул игру, пробуем ещё раз
+  const retry = () => { if (!room.joined) { connect(); later(retry, 6000); } };
+  room.peer.on('open', () => { if (!room.retrying) { room.retrying = true; retry(); } });
+  room.peer.on('error', e => { if (live === room && !room.joined && e.type !== 'peer-unavailable') $('lobbyText').textContent = 'Проблема со связью, пробуем ещё раз…'; });
+  later(() => { if (!room.joined) fail('Не удалось войти в комнату. Возможно, соперник закрыл игру или ваши сети не соединяются. Попросите новую ссылку или попробуйте другую сеть.'); }, 45000);
+}
+function begin() { // только у хозяина
+  const seed = Math.floor(Math.random() * 1e9);
+  const data = {t: 'start', seed, config: live.config};
+  send(data); countdown(data);
+}
+function countdown(data) {
+  const room = live, config = data.config;
+  room.timers.forEach(clearTimeout); room.timers = [];
+  room.playing = room.started = true; room.config = config; room.seed = data.seed;
+  room.hintsLeft = config.hints; room.list = pickRound(list, data.seed, config.rounds); room.score = {host: 0, guest: 0};
+  room.n = -1; store.set(null);
+  level = LEVELS[config.level]; duel = null; clearHint();
+  for (const id in items) items[id].found = false;
+  marked = []; k = 1; tx = ty = 0; locked = true;
+  $('lobby').hidden = $('menu').hidden = $('end').hidden = true; $('again').hidden = true;
+  resize();
+  [3, 2, 1].forEach((v, i) => later(() => $('msg').textContent = `Приготовьтесь! Старт через ${v}…`, i * 1000));
+  $('info').textContent = 'Вы 0 : 0 Соперник';
+  if (room.host) later(() => ask(0), 3000);
+}
+const mine = () => live.host ? 'host' : 'guest';
+const other = () => live.host ? 'guest' : 'host';
+function scoreLine() { $('info').textContent = `Вы ${live.score[mine()]} : ${live.score[other()]} Соперник · страна ${live.n + 1} из ${live.list.length}`; }
+function ask(n) {
+  if (live.host) { send({t: 'ask', n}); live.claims = {}; live.open = true; later(() => decide(n), (live.config.time + 1) * 1000); }
+  clearHint(); live.n = n; live.answered = false; current = live.list[n]; tries = 0; locked = false; askedAt = performance.now();
+  $('msg').textContent = `Кто быстрее? Найдите: ${names[current]}`;
+  scoreLine(); render();
+  later(() => { if (live.n === n && !live.answered) claim(false); }, live.config.time * 1000); // время на страну задаётся в лобби
+}
+function claim(found) {
+  if (live.answered) return;
+  live.answered = true; locked = true;
+  const data = {t: 'claim', n: live.n, found, ms: Math.round(performance.now() - askedAt)};
+  $('msg').textContent = found ? 'Нашли! Сверяем, кто был быстрее…' : 'Ждём соперника…';
+  if (live.host) judge('host', data); else send(data);
+}
+function judge(who, data) { // только у хозяина
+  if (!live.open || data.n !== live.n || live.claims[who]) return;
+  live.claims[who] = {found: !!data.found, ms: Number(data.ms) || 0};
+  const {host, guest} = live.claims;
+  if (host && guest) decide(data.n);
+  // нашёл только один: секунду ждём второго, вдруг его ответ ещё в пути и он был быстрее
+  else if (data.found) later(() => decide(data.n), 1000);
+}
+function decide(n) {
+  if (!live.open || n !== live.n) return;
+  live.open = false;
+  const found = Object.entries(live.claims).filter(([, c]) => c.found).sort((a, b) => a[1].ms - b[1].ms);
+  const winner = found.length ? found[0][0] : null;
+  if (winner) live.score[winner]++;
+  const data = {t: 'result', n, winner, score: {...live.score}};
+  send(data); showRound(data);
+  later(() => {
+    if (n + 1 < live.list.length) ask(n + 1);
+    else { send({t: 'over'}); showWinner(); }
+  }, 2800);
+}
+function showRound(data) {
+  locked = true; live.answered = true; live.score = data.score;
+  const it = items[live.list[data.n]], won = data.winner === mine();
+  it.found = true; it.ok = won; marked.push(it);
+  if (!won) { k = Math.min(100, Math.max(3, it.size ? 0.7 / it.size : 3)); tx = 300 - it.x * k; ty = 300 - it.y * k; clamp(); }
+  const name = names[live.list[data.n]];
+  $('msg').textContent = won ? `Очко ваше! ${name} 🎉` : data.winner ? `Соперник быстрее: ${name}` : `Никто не нашёл: ${name}`;
+  scoreLine(); render();
+  if (!live.host) { const shown = data.n; later(() => { if (live.n === shown) { k = 1; tx = ty = 0; render(); } }, 2700); }
+  else later(() => { k = 1; tx = ty = 0; render(); }, 2700);
+}
+function showWinner() {
+  const a = live.score[mine()], b = live.score[other()];
+  locked = true; live.playing = false;
+  $('end').hidden = false;
+  $('title').textContent = a > b ? 'Вы победили! 🎉' : a < b ? 'Соперник победил' : 'Ничья 🤝';
+  $('result').textContent = `${a} : ${b}`;
+  $('caption').textContent = 'вы : соперник';
+  $('versus').textContent = ''; $('link').hidden = $('share').hidden = true;
+  $('note').textContent = live.host ? '' : 'Реванш запускает создатель комнаты. Оставайтесь здесь.';
+  $('retry').hidden = !live.host; $('retry').textContent = 'Реванш';
+}
+function receive(data) {
+  if (!data || typeof data !== 'object') return;
+  if (live.host) {
+    if (data.t === 'hello' && !live.started && !live.joined) { live.joined = true; send({t: 'lobby', config: live.config}); waitingRoom(); }
+    else if (data.t === 'claim') judge('guest', data);
+    else if (data.t === 'bye' && !live.started) return guestLeft();
+  } else {
+    if (data.t === 'lobby' && validConfig(data.config) && !live.started) {
+      live.joined = true;
+      lobby('Вы в лобби ✅', 'Настройки выбирает создатель. Ждём, когда он начнёт игру.');
+      showSettings(data.config, false);
+    }
+    else if (data.t === 'start' && validConfig(data.config)) { live.joined = true; countdown(data); }
+    else if (data.t === 'ask' && live.list?.[data.n]) { if (data.n === 0) { k = 1; tx = ty = 0; } ask(data.n); }
+    else if (data.t === 'result' && live.list?.[data.n]) showRound(data);
+    else if (data.t === 'over') showWinner();
+    else if (data.t === 'busy') fail('В этой комнате уже есть два игрока.');
+  }
+  if (data.t === 'bye') fail('Соперник вышел из игры.');
+}
+const roomUrl = () => {
+  const base = APP_LINK || location.origin + location.pathname;
+  return `${base}?startapp=r1_${live.code}_${live.levelName}`;
+};
+$('invite').onclick = () => {
+  const url = roomUrl(), text = 'Вызываю тебя на дуэль в «Контурной карте»! Заходи сейчас, я жду ⚡';
+  shareToChats(url, text);
+};
+$('copy').onclick = () => {
+  $('roomLink').value = roomUrl(); $('roomLink').hidden = false; $('roomLink').select();
+  navigator.clipboard?.writeText(roomUrl()).then(() => $('copy').textContent = 'Ссылка скопирована ✓', () => {});
+};
+$('live').onclick = () => { creating = false; menuMode(false); hostRoom(readConfig()); };
+Object.values(SELECTS).forEach(id => $(id).onchange = () => {
+  if (!live?.host || live.started) return;
+  live.config = readConfig(); live.levelName = live.config.level;
+  store.set({code: live.code, config: live.config, at: Date.now()});
+  send({t: 'lobby', config: live.config});
+});
+$('startGame').onclick = () => { if (live?.host && live.joined && !live.started) begin(); };
+$('rejoin').onclick = () => { const r = store.get(); if (r && validConfig(r.config)) hostRoom(r.config, r.code); };
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && live) { live.heard = Date.now(); if (live.peer?.disconnected && !live.peer.destroyed) live.peer.reconnect(); }
+});
+$('rejoin').hidden = !store.get();
 fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(t => { world = topojson.feature(t, t.objects.countries).features; build(); $('load').textContent = 'Выберите сложность'; buttons.forEach(b => b.disabled = false); $('duel').disabled = $('accept').disabled = false; })
+  .then(t => { world = topojson.feature(t, t.objects.countries).features; build(topojson.neighbors?.(t.objects.countries.geometries) || []); $('load').textContent = 'Выберите сложность'; buttons.forEach(b => b.disabled = false); $('duel').disabled = $('accept').disabled = $('live').disabled = false; if (invited) joinRoom(invited[1], invited[2]); })
   .catch(() => $('load').textContent = 'Не удалось загрузить карту. Проверьте интернет и откройте игру снова.');
 </script>
 </body>
