@@ -39,6 +39,7 @@ p{margin:0}
 h1{margin:8px 0 6px;font-size:30px}
 #load{margin-bottom:20px;color:#b8cbe0}
 .wideBtn{width:100%;margin-top:14px;padding:15px}
+#challenge #decline{margin-top:8px;background:#e9eef5;color:#17263b}
 #challenge{margin-bottom:6px;padding:16px;border-radius:16px;background:#fff;color:#17263b}
 #link{width:100%;margin-top:10px;padding:10px;border:1px solid #c5cfdb;border-radius:10px;font-size:12px}
 #note{margin-top:8px;font-size:13px}
@@ -66,7 +67,7 @@ h1{margin:8px 0 6px;font-size:30px}
     <div class="logo">🌍</div>
     <h1>Контурная карта</h1>
     <p id="load">Загрузка карты…</p>
-    <div id="challenge" hidden><b id="challengeText"></b><button class="main wideBtn" id="accept" disabled>Принять вызов</button></div>
+    <div id="challenge" hidden><b id="challengeText"></b><button class="main wideBtn" id="accept" disabled>Принять вызов</button><button class="wideBtn" id="decline">Отклонить</button></div>
     <button class="level" data-level="easy" disabled><i style="--c:#2faa6a">🧭</i><span><b>Лёгкий</b><small>Названия всех стран · 3 попытки</small></span></button>
     <button class="level" data-level="medium" disabled><i style="--c:#e6a417">🗺️</i><span><b>Средний</b><small>Названия после ответа · 3 попытки</small></span></button>
     <button class="level" data-level="hard" disabled><i style="--c:#d9534f">🔥</i><span><b>Сложный</b><small>Без названий на карте · 1 попытка</small></span></button>
@@ -518,12 +519,21 @@ buttons.forEach(b => b.onclick = () => {
   play(b.dataset.level);
 });
 $('duel').onclick = () => menuMode(!creating);
-$('accept').onclick = () => { closeRoom(); duel = incoming; play(incoming.level); };
+// принятый или отклонённый вызов больше не показываем, даже после перезапуска игры
+const challengeKey = incoming && `closed_${incoming.seed}_${incoming.level}_${incoming.rival.score}_${incoming.rival.time}`;
+function closeChallenge() {
+  $('challenge').hidden = true;
+  try { localStorage.setItem(challengeKey, '1'); } catch (e) {}
+}
+$('decline').onclick = closeChallenge;
+$('accept').onclick = () => { closeChallenge(); closeRoom(); duel = incoming; play(incoming.level); };
 $('share').onclick = share;
 if (incoming) {
   const hard = {easy: 'лёгкий', medium: 'средний', hard: 'сложный'}[incoming.level];
   $('challengeText').textContent = `⚔️ Вам бросили вызов! Уровень ${hard}. Побейте ${incoming.rival.score} из ${ROUNDS} за ${seconds(incoming.rival.time)}.`;
-  $('challenge').hidden = false;
+  let closed = false;
+  try { closed = !!localStorage.getItem(challengeKey); } catch (e) {}
+  $('challenge').hidden = closed;
 }
 $('back').onclick = $('home').onclick = $('leave').onclick = () => { if (live?.host && !live.playing) store.set(null); toMenu(); };
 $('retry').onclick = () => { if (!live) return start(); if (live.host && live.conn?.open) { $('retry').hidden = true; begin(); } };
