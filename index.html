@@ -51,6 +51,28 @@ h1{margin:8px 0 6px;font-size:30px}
 #settings select{width:160px;padding:9px;border:0;border-radius:10px;background:#fff;color:#17263b;font-size:14px}
 #settings select:disabled{opacity:1;-webkit-appearance:none;appearance:none}
 #lobby .logo{font-size:44px}
+#hotSetup,#handoff{background:radial-gradient(circle at 50% 0,#1f4e79,#0c1b2e 70%)}
+.volume label{display:grid;grid-template-columns:1fr auto;gap:4px;margin-top:10px;padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:13px;text-align:left}
+.volume input{grid-column:span 2;grid-row:2;width:100%;height:28px;accent-color:#ffd45c}
+#msg .flag{display:block;font-size:56px;line-height:1.2}
+.soft{margin:8px 0;color:#b8cbe0;line-height:1.5}
+.form label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding:8px 8px 8px 14px;border-radius:14px;background:rgba(255,255,255,.1);font-size:14px;text-align:left}
+.form input,.form select{width:165px;padding:9px;border:0;border-radius:10px;background:#fff;color:#17263b;font-size:14px;font-family:inherit}
+#nick,#search{width:100%;padding:13px;border:0;border-radius:14px;background:#fff;color:#17263b;font-size:16px;font-family:inherit}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#askRow{grid-template-columns:repeat(3,1fr)}
+#askRow button{font-size:13px;padding:12px 2px}
+#byName[aria-pressed=true],#byCap[aria-pressed=true],#byFlag[aria-pressed=true]{background:#fff;color:#17263b;border-color:#fff}
+#menu .logo{font-size:48px}
+#menu .level{margin-top:8px;padding:12px 16px}
+#menu .wideBtn{margin-top:8px;padding:13px}
+#guide{background:radial-gradient(circle at 50% 0,#1f4e79,#0c1b2e 70%)}
+#guide .card{max-width:480px}
+#guide details{margin:12px 0;padding:12px;border-radius:14px;background:rgba(255,255,255,.1);text-align:left;font-size:14px;line-height:1.5}
+#guide summary{cursor:pointer;font-weight:700}
+.row{display:flex;align-items:center;gap:12px;margin-top:8px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.1);text-align:left}
+.row i{font-style:normal;font-size:28px}
+.row small{display:block;color:#b8cbe0;line-height:1.4}
 .level{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:16px;text-align:left}
 .level i{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:24px;background:var(--c)}
 .level b{display:block;font-size:18px}
@@ -67,13 +89,63 @@ h1{margin:8px 0 6px;font-size:30px}
     <div class="logo">🌍</div>
     <h1>Контурная карта</h1>
     <p id="load">Загрузка карты…</p>
+    <input id="nick" maxlength="16" placeholder="✏️ Ваш никнейм" aria-label="Ваш никнейм" autocomplete="off">
+    <div class="pair" id="askRow" role="group" aria-label="Как искать страны"><button id="byName">🔤 Название</button><button id="byCap">🏛️ Столица</button><button id="byFlag">🏳️ Флаг</button></div>
     <div id="challenge" hidden><b id="challengeText"></b><button class="main wideBtn" id="accept" disabled>Принять вызов</button><button class="wideBtn" id="decline">Отклонить</button></div>
-    <button class="level" data-level="easy" disabled><i style="--c:#2faa6a">🧭</i><span><b>Лёгкий</b><small>Названия всех стран · 3 попытки</small></span></button>
+    <button class="level" data-level="easy" disabled><i style="--c:#2faa6a">🧭</i><span><b>Лёгкий</b><small id="easyText">Названия всех стран · 3 попытки</small></span></button>
     <button class="level" data-level="medium" disabled><i style="--c:#e6a417">🗺️</i><span><b>Средний</b><small>Названия после ответа · 3 попытки</small></span></button>
     <button class="level" data-level="hard" disabled><i style="--c:#d9534f">🔥</i><span><b>Сложный</b><small>Без названий на карте · 1 попытка</small></span></button>
+    <button class="level" data-level="lives" disabled><i style="--c:#c2416c">❤️</i><span><b>Три жизни</b><small id="bestLives">Играйте до третьей ошибки</small></span></button>
     <button class="main wideBtn" id="live" disabled>⚡ Лобби: играть вдвоём</button>
+    <button class="wideBtn" id="hotseat" disabled>👥 Вдвоём на одном телефоне</button>
     <button class="wideBtn" id="duel" disabled>⚔️ Вызов на потом</button>
     <button class="wideBtn" id="rejoin" hidden>↩ Вернуться в мою комнату</button>
+    <button class="wideBtn" id="openGuide">📚 Информация</button>
+    <div class="volume">
+      <label>🎵 Громкость музыки<input type="range" id="musicVolume" min="0" max="100" step="5"><output id="musicValue"></output></label>
+      <label>🔊 Громкость звуков<input type="range" id="soundVolume" min="0" max="100" step="5"><output id="soundValue"></output></label>
+    </div>
+    <div class="pair"><button id="sound">🔊 Звук: вкл.</button><button id="music">🎵 Музыка: вкл.</button></div>
+  </div>
+</div>
+<div id="hotSetup" class="screen" hidden>
+  <div class="card">
+    <h1>👥 Вдвоём на одном телефоне</h1>
+    <p class="soft">Ходите по очереди и передавайте телефон. Способ поиска берётся из меню.</p>
+    <div class="form">
+      <label>Игрок 1<input id="p1" maxlength="16" autocomplete="off"></label>
+      <label>Игрок 2<input id="p2" maxlength="16" autocomplete="off" placeholder="Имя друга"></label>
+      <label>Сложность<select id="hotLevel"><option value="easy">Лёгкий</option><option value="medium" selected>Средний</option><option value="hard">Сложный</option></select></label>
+      <label>Стран каждому<select id="hotRounds"><option>3</option><option selected>5</option><option>10</option></select></label>
+      <label>Подсказок каждому<select id="hotHints"><option value="0">Без подсказок</option><option selected>3</option><option>5</option><option>10</option></select></label>
+    </div>
+    <button class="main wideBtn" id="hotGo">▶ Начать</button>
+    <button class="wideBtn" id="hotBack">← В меню</button>
+  </div>
+</div>
+<div id="handoff" class="screen" hidden>
+  <div class="card">
+    <div class="logo">📱</div>
+    <h1 id="turnTitle"></h1>
+    <p class="soft" id="turnText"></p>
+    <button class="main wideBtn" id="ready">Я готов!</button>
+    <button class="wideBtn" id="quit">Выйти в меню</button>
+  </div>
+</div>
+<div id="guide" class="screen" hidden>
+  <div class="card">
+    <h1>📚 Информация</h1>
+    <button class="main wideBtn" id="closeGuide">← В меню</button>
+    <details><summary>Как играть</summary>
+      <p>Найдите на карте названную страну. Карту можно двигать пальцем и приближать двумя пальцами или кнопками.</p>
+      <p>🧭 Лёгкий: все названия, 3 попытки. 🗺️ Средний: названия после ответа, 3 попытки. 🔥 Сложный: без названий, 1 попытка.</p>
+      <p>🔤 По названию, 🏛️ по столице или 🏳️ по флагу: переключатель действует на все уровни и «Три жизни». В лобби это отдельная настройка.</p>
+      <p>❤️ Три жизни: каждая ошибка или пропуск отнимает жизнь.</p>
+      <p>👥 Вдвоём на одном телефоне: игроки по очереди ищут разные страны. Больше найденных стран приносит победу, при равенстве побеждает более быстрый.</p>
+      <p>⚡ Лобби: оба ищут одну страну, очко получает самый быстрый. ⚔️ Вызов на потом: друг проходит те же 10 стран в своё время.</p>
+    </details>
+    <input id="search" placeholder="🔎 Страна или столица" aria-label="Поиск по стране или столице">
+    <div id="countries"></div>
   </div>
 </div>
 <div id="lobby" class="screen" hidden>
@@ -85,6 +157,7 @@ h1{margin:8px 0 6px;font-size:30px}
     <button id="copy" hidden>Скопировать ссылку</button>
     <div id="settings" hidden>
       <label>Сложность<select id="setLevel"><option value="easy">Лёгкий</option><option value="medium" selected>Средний</option><option value="hard">Сложный</option></select></label>
+      <label>Искать<select id="setAsk"><option value="name">По названию</option><option value="capital">По столице</option><option value="flag">По флагу</option></select></label>
       <label>Стран в игре<select id="setRounds"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
       <label>Секунд на страну<select id="setTime"><option>15</option><option selected>30</option><option>60</option></select></label>
       <label>Подсказок за игру<select id="setHints"><option value="0">Без подсказок</option><option>1</option><option>3</option><option selected>5</option><option>10</option><option value="-1">Без ограничения</option></select></label>
@@ -127,9 +200,11 @@ let shapes = [], marked = [];
 const LEVELS = {
   easy: {tries: 3, show: it => true},
   medium: {tries: 3, show: it => it.found},
-  hard: {tries: 1, show: it => false}
+  hard: {tries: 1, show: it => false},
+  lives: {tries: Infinity, show: it => it.found, lives: true}
 };
 let level = LEVELS.easy;
+let hot = null; // соревнование на одном устройстве
 // ===== Вызов другу =====
 // Сюда вставьте ссылку на своё мини-приложение, например 'https://t.me/my_bot/map'
 const APP_LINK = 'https://t.me/F1ndBetter_bot/map';
@@ -137,8 +212,8 @@ const ROUNDS = 10;
 let duel = null, creating = false, spent = 0, askedAt = 0, shareText = '', shareUrl = '';
 // в ссылке: версия, номер набора стран, сложность, результат и время соперника
 function readChallenge(text) {
-  const m = /^v1_(\d{1,10})_(easy|medium|hard)_(\d{1,2})_(\d{1,6})$/.exec(text || '');
-  return m && +m[3] <= ROUNDS ? {seed: +m[1], level: m[2], rival: {score: +m[3], time: +m[4]}} : null;
+  const m = /^v1_(\d{1,10})_(easy|medium|hard)([cf]?)_(\d{1,2})_(\d{1,6})(?:_([A-Za-z0-9_-]{1,90}))?$/.exec(text || '');
+  return m && +m[4] <= ROUNDS ? {seed: +m[1], level: m[2], ask: m[3] === 'c' ? 'capital' : m[3] === 'f' ? 'flag' : 'name', rival: {score: +m[4], time: +m[5], name: m[6] ? unpackName(m[6]) : ''}} : null;
 }
 const query = new URLSearchParams(location.search);
 const incoming = readChallenge(tg?.initDataUnsafe?.start_param || query.get('startapp') || query.get('tgWebAppStartParam'));
@@ -228,6 +303,10 @@ function placeLabel(rings, w, h, angle) {
   const flat = fitAngle(rings, w, h, 0), upright = fitAngle(rings, w, h, -90);
   return upright.size > flat.size * 1.25 ? upright : flat;
 }
+// короткая подпись столицы без пояснений
+const capitalLabel = id => capitals[id].split(/ \(|,/)[0];
+// что написано на стране при поиске по столице или флагу на лёгком уровне
+const altLabel = (id, mode) => mode === 'capital' ? (capitals[id] ? capitalLabel(id) : '') : flagOf(id);
 function build(near) {
   const projection = d3.geoEquirectangular().fitExtent([[0,150],[600,450]], {type:'Sphere'});
   const path = d3.geoPath(projection);
@@ -246,6 +325,12 @@ function build(near) {
       const rings = part.geometry.coordinates.map(r => r.map(p => projection(p)));
       Object.assign(it, {spot: placeLabel(rings, ctx.measureText(names[id]).width + 2, 11, angleOf[id])});
       it.size = it.spot.size;
+    });
+    for (const mode of ['capital', 'flag']) pending.push(() => { // другая длина подписи: место считается отдельно
+      const text = altLabel(id, mode);
+      if (!text) return;
+      const rings = part.geometry.coordinates.map(r => r.map(p => projection(p)));
+      it[mode] = placeLabel(rings, ctx.measureText(text).width + 2, 11, mode === 'flag' ? 0 : angleOf[id]);
     });
   });
   list = Object.keys(items);
@@ -295,13 +380,17 @@ function draw() {
   ctx.fillStyle = 'rgba(58,52,42,.6)';
   for (const id in items) {
     const it = items[id];
+    // на лёгком уровне при поиске по столице вместо стран подписаны столицы
+    const alt = askMode !== 'name' && level === LEVELS.easy ? askMode : '';
+    const spot = alt ? it[alt] : it.spot;
     // что показывать, зависит от сложности; ещё пропускаем нерассчитанные и невидимые
-    if (!level.show(it) || !it.spot || !visible(it.shape.box)) continue;
+    if (!level.show(it) || !spot || !visible(it.shape.box)) continue;
     ctx.save();
-    ctx.translate(it.spot.x, it.spot.y);
-    if (it.spot.angle) ctx.rotate(it.spot.angle * Math.PI / 180);
-    ctx.scale(it.size, it.size); // размер привязан к стране и меняется вместе с картой
-    ctx.fillText(names[id], 0, 0);
+    ctx.translate(spot.x, spot.y);
+    if (spot.angle) ctx.rotate(spot.angle * Math.PI / 180);
+    ctx.scale(spot.size, spot.size); // размер привязан к стране и меняется вместе с картой
+    ctx.fillStyle = alt === 'flag' ? '#000' : 'rgba(58,52,42,.6)'; // флаги рисуем без прозрачности
+    ctx.fillText(alt ? altLabel(id, alt) : names[id], 0, 0);
     ctx.restore();
   }
 }
@@ -342,7 +431,9 @@ function makeHints(id) {
     const near = items[id].near.slice(0, 3).map(n => names[n]);
     return near.length ? `🤝 Среди соседей: ${near.join(', ')}` : '🌊 На этой карте у неё нет сухопутных соседей';
   });
-  if (capitals[id]) list.push(() => `🏛️ Столица: ${capitals[id]}`);
+  // если столица уже названа в вопросе, вместо неё подсказываем первую букву страны
+  if (askMode !== 'name') list.push(() => `🔤 Название страны начинается на «${names[id][0]}»`);
+  if (askMode !== 'capital' && capitals[id]) list.push(() => `🏛️ Столица: ${capitals[id]}`);
   list.push(() => `📏 ${sizeAndPlace(items[id])}`);
   list.push(() => { showArea(id); return '🔍 Приблизил район: ищите здесь'; });
   // вдвоём порядок у обоих игроков одинаковый, чтобы было честно
@@ -357,7 +448,7 @@ function showArea(id) {
   clamp(); render();
 }
 function tipLabel() {
-  const left = live?.hintsLeft; // -1 значит без ограничения
+  const left = live ? live.hintsLeft : hot?.left?.[hot.turn]; // -1 или пусто значит без ограничения
   const used = hintStep > 0 && hintStep >= hintList.length;
   $('tip').textContent = left >= 0 ? `💡 Подсказка (${left})` : hintStep ? `💡 Ещё ${hintStep}/${hintList.length}` : '💡 Подсказка';
   $('tip').disabled = used || left === 0;
@@ -365,8 +456,9 @@ function tipLabel() {
 function showHint() {
   if (locked) return;
   if (!hintStep) hintList = makeHints(current);
-  if (hintStep >= hintList.length || live?.hintsLeft === 0) return;
+  if (hintStep >= hintList.length || (live ? live.hintsLeft : hot?.left[hot.turn]) === 0) return;
   if (live?.hintsLeft > 0) live.hintsLeft--;
+  else if (!live && hot) hot.left[hot.turn]--;
   const line = document.createElement('div');
   line.textContent = hintList[hintStep++]();
   $('hint').appendChild(line); $('hint').hidden = false;
@@ -374,51 +466,84 @@ function showHint() {
   tipLabel();
 }
 const clearHint = () => { $('hint').textContent = ''; $('hint').hidden = true; hintStep = 0; tipLabel(); };
-function status() { $('info').textContent = `Найдено: ${score} из ${done} · всего стран: ${total}`; }
+// как искать: по названию или по столице (работает вместе с любым уровнем)
+let askMode = 'name', menuAsk = 'name';
+const ASK_CODE = {name: '', capital: 'c', flag: 'f'};
+const question = id => askMode === 'capital' ? `Найдите страну со столицей ${capitals[id]}` : askMode === 'flag' ? `Чей это флаг? ${flagOf(id)}` : `Найдите: ${names[id]}`;
+// показывает вопрос; в режиме флагов сам флаг рисуется крупно
+function showQuestion(before, id) {
+  if (askMode !== 'flag') { $('msg').textContent = before + question(id); return; }
+  const flag = document.createElement('span');
+  flag.className = 'flag'; flag.textContent = flagOf(id);
+  $('msg').replaceChildren(`${before}Найдите страну с этим флагом`, flag);
+}
+// у Чада и Румынии флаги-значки почти неотличимы, поэтому в режиме флагов их не загадываем
+const pool = () => askMode === 'capital' ? list.filter(fairCapital) : askMode === 'flag' ? list.filter(id => iso2[id] && id !== '148' && id !== '642') : [...list];
+// в режиме столиц не задаём вопросы, где столица выдаёт ответ (Алжир, Тунис и т. п.)
+const fairCapital = id => !!capitals[id] && !capitals[id].toLowerCase().includes(names[id].toLowerCase().slice(0, -1));
+function status() { $('info').textContent = level.lives ? `${hearts()} · найдено: ${score}` : `Найдено: ${score} из ${done} · всего стран: ${total}`; }
 function next() {
+  if (hot) return hotNext();
+  if (level.lives && !lives) queue = [];
   status();
   if (!queue.length) {
     locked = true; $('msg').textContent = `Конец игры! Найдено: ${score} из ${total}`;
     showResult();
   } else {
     current = queue.pop(); tries = 0; locked = false; askedAt = Date.now(); clearHint();
-    $('msg').textContent = `Найдите: ${names[current]}`;
+    showQuestion('', current);
   }
   render();
 }
 function finish(ok) {
   locked = true; done++; if (ok) score++;
+  else if (level.lives) lives = Math.max(0, lives - 1);
+  play_(ok ? 'ok' : 'bad');
   spent += Date.now() - askedAt; // паузы между вопросами в счёт не идут
+  if (hot) { hot.time[hot.turn] += Date.now() - askedAt; if (ok) hot.score[hot.turn]++; }
   const it = items[current];
   it.found = true;
   it.ok = ok; marked.push(it);
   if (!ok) { // показываем, где находится страна
     k = Math.min(100, Math.max(k, 3, it.size ? 0.7 / it.size : 3)); tx = 300 - it.x * k; ty = 300 - it.y * k; clamp();
     $('msg').textContent = `Вот где ${names[current]}`;
-  } else $('msg').textContent = 'Верно!';
-  status(); render();
+  } else $('msg').textContent = askMode === 'name' ? 'Верно!' : `Верно! Это ${names[current]}`;
+  hot ? hotStatus() : status(); render();
   timer = setTimeout(next, ok ? 1200 : 2800);
 }
 function showResult() {
   $('caption').textContent = 'стран найдено'; $('retry').textContent = 'Играть ещё раз';
   $('result').textContent = `${score} из ${total}`; $('end').hidden = false;
   $('title').textContent = 'Игра окончена'; $('versus').textContent = $('note').textContent = '';
+  if (hot) return hotResult();
   $('share').hidden = !duel; $('link').hidden = true; $('retry').hidden = !!duel;
-  if (!duel) return;
+  if (level.lives && !duel) {
+    const record = score > bestLives(askMode);
+    if (record) { write(livesKey(askMode), score); bestLabel(); }
+    $('title').textContent = lives ? 'Все страны пройдены!' : 'Жизни закончились 💔';
+    $('result').textContent = score;
+    $('versus').textContent = record ? '🎉 Новый рекорд!' : `Ваш рекорд: ${bestLives(askMode)}`;
+    play_(record ? 'win' : 'lose');
+    return;
+  }
+  if (!duel) return play_('win');
   const time = Math.min(999999, Math.round(spent / 100));
   const base = APP_LINK || (location.protocol.startsWith('http') ? location.origin + location.pathname : '');
   if (duel.rival) {
     const diff = score - duel.rival.score || duel.rival.time - time;
-    $('title').textContent = diff > 0 ? 'Вы победили! 🎉' : diff < 0 ? 'Соперник победил' : 'Ничья 🤝';
-    $('versus').textContent = `Ваше время: ${seconds(time)}. Соперник: ${duel.rival.score} из ${total} за ${seconds(duel.rival.time)}`;
+    const them = duel.rival.name || 'Соперник';
+    play_(diff >= 0 ? 'win' : 'lose');
+    $('title').textContent = diff > 0 ? 'Вы победили! 🎉' : diff < 0 ? `Победил ${them}` : 'Ничья 🤝';
+    $('versus').textContent = `Ваше время: ${seconds(time)}. ${them}: ${duel.rival.score} из ${total} за ${seconds(duel.rival.time)}`;
     $('share').textContent = '📨 Отправить результат';
-    shareText = `Контурная карта: мой результат ${score} из ${total} за ${seconds(time)}. У тебя было ${duel.rival.score} из ${total} за ${seconds(duel.rival.time)}.`;
+    shareText = `Контурная карта: ${myName()}, мой результат ${score} из ${total} за ${seconds(time)}. У тебя было ${duel.rival.score} из ${total} за ${seconds(duel.rival.time)}.`;
     shareUrl = base;
   } else {
+    play_('win');
     $('versus').textContent = `Время ответов: ${seconds(time)}`;
     $('share').textContent = '📨 Отправить вызов';
-    shareText = `Бросаю тебе вызов в «Контурной карте»! Мой результат: ${score} из ${total} за ${seconds(time)}. Побьёшь?`;
-    shareUrl = base && `${base}?startapp=v1_${duel.seed}_${duel.level}_${score}_${time}`;
+    shareText = `${myName()} бросает тебе вызов в «Контурной карте»! Мой результат: ${score} из ${total} за ${seconds(time)}. Побьёшь?`;
+    shareUrl = base && `${base}?startapp=v1_${duel.seed}_${duel.level}${ASK_CODE[duel.ask]}_${score}_${time}_${packName(myName())}`;
   }
   if (!shareUrl) {
     $('share').hidden = true;
@@ -436,6 +561,7 @@ function shareToChats(url, text) {
 function share() { shareToChats(shareUrl, shareText); }
 function menuMode(on) {
   creating = on;
+  document.querySelector('[data-level=lives]').hidden = on;
   $('load').textContent = on ? 'Выберите сложность вызова' : 'Выберите сложность';
   $('duel').textContent = on ? '← Обычная игра' : '⚔️ Вызов на потом';
 }
@@ -445,19 +571,30 @@ function pick(id) {
   if (live) {
     if (id === current) return claim(true);
     if (++tries >= level.tries) return claim(false);
-    $('msg').textContent = `Не та. Найдите: ${names[current]} (осталось попыток: ${level.tries - tries})`;
+    play_('miss');
+    showQuestion(`Не та (осталось попыток: ${level.tries - tries}). `, current);
     return;
   }
   if (id === current) return finish(true);
+  if (level.lives) {
+    if (lives <= 1) return finish(false); // это была последняя жизнь
+    lives--; status(); play_('miss');
+    showQuestion('Мимо! ', current);
+    return;
+  }
   if (++tries >= level.tries) return finish(false);
-  $('msg').textContent = `Не та страна. Найдите: ${names[current]} (осталось попыток: ${level.tries - tries})`;
+  play_('miss');
+  showQuestion(`Не та страна (осталось попыток: ${level.tries - tries}). `, current);
 }
 function start() {
   clearTimeout(timer); $('end').hidden = true; clearHint();
   for (const id in items) items[id].found = false;
   marked = [];
-  queue = duel ? pickRound(list, duel.seed).reverse() : shuffle([...list]);
-  total = queue.length; spent = 0; score = done = 0; $('again').hidden = !!duel; k = 1; tx = ty = 0; next();
+  askMode = duel ? duel.ask : menuAsk;
+  queue = duel ? pickRound(pool(), duel.seed).reverse() : shuffle(pool());
+  if (hot) { queue = queue.slice(0, hot.rounds * 2); hot.score = [0, 0]; hot.time = [0, 0]; hot.left = [hot.hints, hot.hints]; hot.turn = 0; }
+  $('handoff').hidden = true;
+  total = queue.length; spent = 0; lives = MAX_LIVES; score = done = 0; $('again').hidden = !!duel; k = 1; tx = ty = 0; next();
 }
 // перетаскивание, масштаб двумя пальцами и нажатие
 function point(e) {
@@ -514,8 +651,8 @@ $('skip').onclick = () => { if (!locked) live ? claim(false) : finish(false); };
 $('again').onclick = () => { if (world) start(); };
 const buttons = document.querySelectorAll('#menu button');
 buttons.forEach(b => b.onclick = () => {
-  closeRoom();
-  duel = creating ? {seed: Math.floor(Math.random() * 1e9), level: b.dataset.level} : null;
+  closeRoom(); hot = null;
+  duel = creating ? {seed: Math.floor(Math.random() * 1e9), level: b.dataset.level, ask: menuAsk} : null;
   play(b.dataset.level);
 });
 $('duel').onclick = () => menuMode(!creating);
@@ -526,11 +663,11 @@ function closeChallenge() {
   try { localStorage.setItem(challengeKey, '1'); } catch (e) {}
 }
 $('decline').onclick = closeChallenge;
-$('accept').onclick = () => { closeChallenge(); closeRoom(); duel = incoming; play(incoming.level); };
+$('accept').onclick = () => { closeChallenge(); closeRoom(); hot = null; duel = incoming; play(incoming.level); };
 $('share').onclick = share;
 if (incoming) {
   const hard = {easy: 'лёгкий', medium: 'средний', hard: 'сложный'}[incoming.level];
-  $('challengeText').textContent = `⚔️ Вам бросили вызов! Уровень ${hard}. Побейте ${incoming.rival.score} из ${ROUNDS} за ${seconds(incoming.rival.time)}.`;
+  $('challengeText').textContent = `⚔️ ${incoming.rival.name ? `${incoming.rival.name} бросает вам вызов!` : 'Вам бросили вызов!'} Уровень ${hard}${{name: '', capital: ', поиск по столице', flag: ', поиск по флагу'}[incoming.ask]}. Побейте ${incoming.rival.score} из ${ROUNDS} за ${seconds(incoming.rival.time)}.`;
   let closed = false;
   try { closed = !!localStorage.getItem(challengeKey); } catch (e) {}
   $('challenge').hidden = closed;
@@ -542,10 +679,10 @@ resize();
 // ===== Игра вдвоём в одно время =====
 // Телефоны связываются через PeerJS. Хозяин комнаты решает, кто был быстрее.
 let live = null;
-const ALLOWED = {level: ['easy', 'medium', 'hard'], rounds: [5, 10, 15, 20], time: [15, 30, 60], hints: [0, 1, 3, 5, 10, -1]};
-const SELECTS = {level: 'setLevel', rounds: 'setRounds', time: 'setTime', hints: 'setHints'};
+const ALLOWED = {level: ['easy', 'medium', 'hard'], ask: ['name', 'capital', 'flag'], rounds: [5, 10, 15, 20], time: [15, 30, 60], hints: [0, 1, 3, 5, 10, -1]};
+const SELECTS = {level: 'setLevel', ask: 'setAsk', rounds: 'setRounds', time: 'setTime', hints: 'setHints'};
 const validConfig = c => !!c && Object.keys(ALLOWED).every(key => ALLOWED[key].includes(c[key]));
-const readConfig = () => Object.fromEntries(Object.entries(SELECTS).map(([key, id]) => [key, key === 'level' ? $(id).value : Number($(id).value)]));
+const readConfig = () => Object.fromEntries(Object.entries(SELECTS).map(([key, id]) => [key, key === 'level' || key === 'ask' ? $(id).value : Number($(id).value)]));
 function showSettings(config, editable) {
   for (const [key, id] of Object.entries(SELECTS)) { $(id).value = String(config[key]); $(id).disabled = !editable; }
   $('settings').hidden = false;
@@ -575,7 +712,8 @@ function closeRoom() {
   setTimeout(() => room.peer?.destroy(), 200); // даём прощальному сообщению уйти
 }
 function toMenu() {
-  closeRoom(); clearTimeout(timer); locked = true; menuMode(false);
+  closeRoom(); clearTimeout(timer); locked = true; menuMode(false); hot = null;
+  $('handoff').hidden = $('hotSetup').hidden = true;
   $('lobby').hidden = $('end').hidden = true; $('menu').hidden = false;
   $('rejoin').hidden = !store.get();
 }
@@ -611,7 +749,7 @@ function wire(conn) {
 }
 function waitingRoom() { // хозяин ждёт соперника или уже видит его в лобби
   const here = !!live.joined;
-  lobby(here ? 'Соперник в лобби ✅' : 'Комната готова', here ? 'Настройте игру и нажмите «Начать».' : 'Отправьте вызов другу и не закрывайте игру. Настройки можно менять.', !here);
+  lobby(here ? `${live.rival} в лобби ✅` : 'Комната готова', here ? 'Настройте игру и нажмите «Начать».' : 'Отправьте вызов другу и не закрывайте игру. Настройки можно менять.', !here);
   showSettings(live.config, true);
   $('startGame').hidden = false; $('startGame').disabled = !here;
 }
@@ -620,6 +758,7 @@ function guestLeft() {
   waitingRoom();
 }
 function hostRoom(config, code = newCode()) {
+  hot = null;
   lobby('Создаём комнату…', 'Подождите несколько секунд.');
   if (!newRoom(true, code, config.level)) return;
   const room = live;
@@ -646,6 +785,7 @@ function hostRoom(config, code = newCode()) {
   });
 }
 function joinRoom(code, levelName) {
+  hot = null;
   lobby('Подключаемся…', 'Соперник должен держать игру открытой.');
   if (!newRoom(false, code, levelName)) return;
   const room = live;
@@ -658,7 +798,7 @@ function joinRoom(code, levelName) {
     const conn = attempt = room.peer.connect(peerName(code), {reliable: true});
     conn.on('open', () => {
       if (live !== room || attempt !== conn) return;
-      wire(conn); send({t: 'hello'});
+      wire(conn); send({t: 'hello', name: myName()});
     });
   };
   // если хозяин ненадолго свернул игру, пробуем ещё раз
@@ -676,24 +816,25 @@ function countdown(data) {
   const room = live, config = data.config;
   room.timers.forEach(clearTimeout); room.timers = [];
   room.playing = room.started = true; room.config = config; room.seed = data.seed;
-  room.hintsLeft = config.hints; room.list = pickRound(list, data.seed, config.rounds); room.score = {host: 0, guest: 0};
+  askMode = config.ask;
+  room.hintsLeft = config.hints; room.list = pickRound(pool(), data.seed, config.rounds); room.score = {host: 0, guest: 0};
   room.n = -1; store.set(null);
   level = LEVELS[config.level]; duel = null; clearHint();
   for (const id in items) items[id].found = false;
   marked = []; k = 1; tx = ty = 0; locked = true;
   $('lobby').hidden = $('menu').hidden = $('end').hidden = true; $('again').hidden = true;
   resize();
-  [3, 2, 1].forEach((v, i) => later(() => $('msg').textContent = `Приготовьтесь! Старт через ${v}…`, i * 1000));
-  $('info').textContent = 'Вы 0 : 0 Соперник';
+  [3, 2, 1].forEach((v, i) => later(() => { $('msg').textContent = `Приготовьтесь! Старт через ${v}…`; play_('tick'); }, i * 1000));
+  $('info').textContent = `${myName()} 0 : 0 ${room.rival}`;
   if (room.host) later(() => ask(0), 3000);
 }
 const mine = () => live.host ? 'host' : 'guest';
 const other = () => live.host ? 'guest' : 'host';
-function scoreLine() { $('info').textContent = `Вы ${live.score[mine()]} : ${live.score[other()]} Соперник · страна ${live.n + 1} из ${live.list.length}`; }
+function scoreLine() { $('info').textContent = `${myName()} ${live.score[mine()]} : ${live.score[other()]} ${live.rival} · страна ${live.n + 1} из ${live.list.length}`; }
 function ask(n) {
   if (live.host) { send({t: 'ask', n}); live.claims = {}; live.open = true; later(() => decide(n), (live.config.time + 1) * 1000); }
   clearHint(); live.n = n; live.answered = false; current = live.list[n]; tries = 0; locked = false; askedAt = performance.now();
-  $('msg').textContent = `Кто быстрее? Найдите: ${names[current]}`;
+  showQuestion('Кто быстрее? ', current);
   scoreLine(); render();
   later(() => { if (live.n === n && !live.answered) claim(false); }, live.config.time * 1000); // время на страну задаётся в лобби
 }
@@ -731,7 +872,8 @@ function showRound(data) {
   it.found = true; it.ok = won; marked.push(it);
   if (!won) { k = Math.min(100, Math.max(3, it.size ? 0.7 / it.size : 3)); tx = 300 - it.x * k; ty = 300 - it.y * k; clamp(); }
   const name = names[live.list[data.n]];
-  $('msg').textContent = won ? `Очко ваше! ${name} 🎉` : data.winner ? `Соперник быстрее: ${name}` : `Никто не нашёл: ${name}`;
+  $('msg').textContent = won ? `Очко ваше! ${name} 🎉` : data.winner ? `${live.rival} быстрее: ${name}` : `Никто не нашёл: ${name}`;
+  play_(won ? 'ok' : 'bad');
   scoreLine(); render();
   if (!live.host) { const shown = data.n; later(() => { if (live.n === shown) { k = 1; tx = ty = 0; render(); } }, 2700); }
   else later(() => { k = 1; tx = ty = 0; render(); }, 2700);
@@ -740,9 +882,10 @@ function showWinner() {
   const a = live.score[mine()], b = live.score[other()];
   locked = true; live.playing = false;
   $('end').hidden = false;
-  $('title').textContent = a > b ? 'Вы победили! 🎉' : a < b ? 'Соперник победил' : 'Ничья 🤝';
+  $('title').textContent = a > b ? 'Вы победили! 🎉' : a < b ? `Победил ${live.rival}` : 'Ничья 🤝';
+  play_(a >= b ? 'win' : 'lose');
   $('result').textContent = `${a} : ${b}`;
-  $('caption').textContent = 'вы : соперник';
+  $('caption').textContent = `${myName()} : ${live.rival}`;
   $('versus').textContent = ''; $('link').hidden = $('share').hidden = true;
   $('note').textContent = live.host ? '' : 'Реванш запускает создатель комнаты. Оставайтесь здесь.';
   $('retry').hidden = !live.host; $('retry').textContent = 'Реванш';
@@ -750,13 +893,13 @@ function showWinner() {
 function receive(data) {
   if (!data || typeof data !== 'object') return;
   if (live.host) {
-    if (data.t === 'hello' && !live.started && !live.joined) { live.joined = true; send({t: 'lobby', config: live.config}); waitingRoom(); }
+    if (data.t === 'hello' && !live.started && !live.joined) { live.joined = true; live.rival = cleanName(data.name) || 'Соперник'; send({t: 'lobby', config: live.config, name: myName()}); waitingRoom(); }
     else if (data.t === 'claim') judge('guest', data);
     else if (data.t === 'bye' && !live.started) return guestLeft();
   } else {
     if (data.t === 'lobby' && validConfig(data.config) && !live.started) {
-      live.joined = true;
-      lobby('Вы в лобби ✅', 'Настройки выбирает создатель. Ждём, когда он начнёт игру.');
+      live.joined = true; live.rival = cleanName(data.name) || 'Соперник';
+      lobby('Вы в лобби ✅', `Создатель: ${live.rival}. Настройки выбирает он. Ждём начала игры.`);
       showSettings(data.config, false);
     }
     else if (data.t === 'start' && validConfig(data.config)) { live.joined = true; countdown(data); }
@@ -779,12 +922,12 @@ $('copy').onclick = () => {
   $('roomLink').value = roomUrl(); $('roomLink').hidden = false; $('roomLink').select();
   navigator.clipboard?.writeText(roomUrl()).then(() => $('copy').textContent = 'Ссылка скопирована ✓', () => {});
 };
-$('live').onclick = () => { creating = false; menuMode(false); hostRoom(readConfig()); };
+$('live').onclick = () => { creating = false; menuMode(false); $('setAsk').value = menuAsk; hostRoom(readConfig()); };
 Object.values(SELECTS).forEach(id => $(id).onchange = () => {
   if (!live?.host || live.started) return;
   live.config = readConfig(); live.levelName = live.config.level;
   store.set({code: live.code, config: live.config, at: Date.now()});
-  send({t: 'lobby', config: live.config});
+  send({t: 'lobby', config: live.config, name: myName()});
 });
 $('startGame').onclick = () => { if (live?.host && live.joined && !live.started) begin(); };
 $('rejoin').onclick = () => { const r = store.get(); if (r && validConfig(r.config)) hostRoom(r.config, r.code); };
@@ -792,9 +935,182 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && live) { live.heard = Date.now(); if (live.peer?.disconnected && !live.peer.destroyed) live.peer.reconnect(); }
 });
 $('rejoin').hidden = !store.get();
+// ===== Звуки =====
+const read = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+const write = (key, value) => { try { localStorage.setItem(key, value); } catch (e) {} };
+let soundOn = read('sound') !== 'off', audio = null;
+const volumeOf = (key, standard) => { const v = read(key); return v === null || !(v >= 0 && v <= 100) ? standard : Number(v); };
+let soundVolume = volumeOf('soundVolume', 60), musicVolume = volumeOf('musicVolume', 40);
+const musicLevel = () => musicVolume * 0.003;
+const TUNES = {ok: [660, 880], bad: [220, 160], miss: [330], tick: [520], win: [523, 659, 784, 1047], lose: [392, 330, 262]};
+function wakeAudio() { // браузер разрешает звук только после нажатия
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {}
+}
+function play_(name) {
+  if (!soundOn || !soundVolume || !audio) return;
+  TUNES[name].forEach((tone, i) => {
+    const osc = audio.createOscillator(), gain = audio.createGain(), at = audio.currentTime + i * 0.11;
+    osc.type = 'triangle'; osc.frequency.value = tone;
+    gain.gain.setValueAtTime(soundVolume * 0.003, at); gain.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
+    osc.connect(gain); gain.connect(audio.destination); osc.start(at); osc.stop(at + 0.2);
+  });
+}
+const soundLabel = () => $('sound').textContent = soundOn ? '🔊 Звук: вкл.' : '🔇 Звук: выкл.';
+document.addEventListener('pointerdown', wakeAudio);
+$('sound').onclick = () => { soundOn = !soundOn; write('sound', soundOn ? 'on' : 'off'); soundLabel(); wakeAudio(); play_('ok'); };
+soundLabel();
+// ===== Фоновая музыка =====
+// Спокойная мелодия «как на ресепшене»: она не записана файлом, а играется самой игрой
+let musicOn = read('music') !== 'off', musicGain = null, musicTimer = 0, beat = 0, beatTime = 0;
+const EIGHTH = 60 / 92 / 2;
+const CHORDS = [[48, 64, 67, 71], [45, 64, 67, 72], [50, 65, 69, 72], [43, 65, 71, 74]]; // бас и три ноты аккорда
+const MELODY = [76,0,0,79,0,0,76,0, 72,0,0,0,74,0,76,0, 77,0,0,76,0,0,74,0, 74,0,71,0,0,0,0,0,
+                79,0,0,76,0,0,79,0, 81,0,0,0,79,0,76,0, 74,0,0,77,0,0,81,0, 79,0,0,0,0,0,0,0];
+function tone(note, at, length, volume, type = 'sine') {
+  const osc = audio.createOscillator(), gain = audio.createGain();
+  osc.type = type; osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(volume, at + 0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+  osc.connect(gain); gain.connect(musicGain); osc.start(at); osc.stop(at + length + 0.05);
+}
+function schedule() { // ноты ставятся в очередь немного заранее
+  if (!audio || !musicGain) return;
+  if (beatTime < audio.currentTime) beatTime = audio.currentTime + 0.05;
+  while (beatTime < audio.currentTime + 0.5) {
+    const step = beat % 8, chord = CHORDS[Math.floor(beat / 8) % CHORDS.length], note = MELODY[beat % MELODY.length];
+    if (step === 0 || step === 4) tone(step ? chord[0] + 7 : chord[0], beatTime, EIGHTH * 3.5, 0.5);
+    if (step === 0 || step === 3 || step === 6) chord.slice(1).forEach(n => tone(n, beatTime, EIGHTH * 2.2, 0.12, 'triangle'));
+    if (note) tone(note, beatTime, EIGHTH * 3, 0.22);
+    beat++; beatTime += EIGHTH;
+  }
+}
+function startMusic() {
+  if (!musicOn || !audio || musicGain || document.hidden) return;
+  musicGain = audio.createGain(); musicGain.gain.value = musicLevel(); musicGain.connect(audio.destination);
+  beat = 0; beatTime = 0; schedule(); musicTimer = setInterval(schedule, 150);
+}
+function stopMusic() {
+  clearInterval(musicTimer);
+  musicGain?.disconnect(); musicGain = null;
+}
+const musicLabel = () => $('music').textContent = musicOn ? '🎵 Музыка: вкл.' : '🔇 Музыка: выкл.';
+$('music').onclick = () => { musicOn = !musicOn; write('music', musicOn ? 'on' : 'off'); musicLabel(); wakeAudio(); musicOn ? startMusic() : stopMusic(); };
+musicLabel();
+for (const kind of ['music', 'sound']) {
+  const slider = $(`${kind}Volume`), output = $(`${kind}Value`);
+  slider.value = kind === 'music' ? musicVolume : soundVolume;
+  output.textContent = `${slider.value}%`;
+  slider.oninput = () => {
+    output.textContent = `${slider.value}%`;
+    write(`${kind}Volume`, slider.value);
+    if (kind === 'music') { musicVolume = Number(slider.value); if (musicGain) musicGain.gain.value = musicLevel(); }
+    else soundVolume = Number(slider.value);
+  };
+}
+$('soundVolume').onchange = () => { wakeAudio(); play_('ok'); }; // пример новой громкости
+// музыка начинается после первого нажатия и замолкает, когда игра свёрнута
+document.addEventListener('click', () => { wakeAudio(); startMusic(); });
+document.addEventListener('visibilitychange', () => document.hidden ? stopMusic() : startMusic());
+// ===== Соревнование на одном устройстве =====
+function hotStatus() { $('info').textContent = `${hot.names[0]} ${hot.score[0]} : ${hot.score[1]} ${hot.names[1]}`; }
+function hotNext() {
+  hotStatus(); locked = true; clearHint();
+  if (!queue.length) { $('msg').textContent = 'Игра окончена!'; return showResult(); }
+  hot.turn = done % 2; k = 1; tx = ty = 0; render();
+  $('msg').textContent = `Ход: ${hot.names[hot.turn]}`;
+  $('turnTitle').textContent = `Ход: ${hot.names[hot.turn]}`;
+  $('turnText').textContent = `Передайте телефон. Страна ${Math.floor(done / 2) + 1} из ${total / 2}. Счёт ${hot.score[0]} : ${hot.score[1]}.`;
+  $('handoff').hidden = false;
+}
+$('ready').onclick = () => {
+  if (!hot || $('handoff').hidden) return;
+  $('handoff').hidden = true;
+  current = queue.pop(); tries = 0; locked = false; askedAt = Date.now();
+  clearHint(); hotStatus();
+  showQuestion(`${hot.names[hot.turn]}: `, current);
+};
+function hotResult() {
+  const [a, b] = hot.score, diff = a - b || hot.time[1] - hot.time[0];
+  $('title').textContent = Math.abs(a - b) || Math.abs(diff) >= 100 ? `Победил ${hot.names[diff > 0 ? 0 : 1]}! 🎉` : 'Ничья 🤝';
+  $('result').textContent = `${a} : ${b}`;
+  $('caption').textContent = `${hot.names[0]} : ${hot.names[1]}`;
+  $('versus').textContent = `Время ответов: ${(hot.time[0] / 1000).toFixed(1)} с и ${(hot.time[1] / 1000).toFixed(1)} с${a === b ? '. При равном счёте побеждает более быстрый.' : ''}`;
+  $('note').textContent = ''; $('share').hidden = $('link').hidden = true; $('retry').hidden = false; $('retry').textContent = 'Реванш';
+  play_('win');
+}
+$('hotseat').onclick = () => {
+  creating = false; menuMode(false);
+  $('p1').value = $('nick').value;
+  $('menu').hidden = true; $('hotSetup').hidden = false;
+};
+$('hotBack').onclick = () => { $('hotSetup').hidden = true; $('menu').hidden = false; };
+$('hotGo').onclick = () => {
+  const first = cleanName($('p1').value) || 'Игрок 1';
+  let second = cleanName($('p2').value) || 'Игрок 2';
+  if (second === first) second = `${Array.from(second).slice(0, 13).join('')} (2)`;
+  closeRoom(); duel = null; level = LEVELS[$('hotLevel').value];
+  hot = {names: [first, second], rounds: Number($('hotRounds').value), hints: Number($('hotHints').value)};
+  $('hotSetup').hidden = $('menu').hidden = true; resize(); start();
+};
+$('quit').onclick = () => toMenu();
+// ===== Никнейм =====
+function cleanName(v) { return Array.from(String(v || '').replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e]/g, '').trim()).slice(0, 16).join(''); }
+$('nick').value = cleanName(read('nick') ?? tg?.initDataUnsafe?.user?.first_name);
+$('nick').onchange = () => { $('nick').value = cleanName($('nick').value); write('nick', $('nick').value); };
+const myName = () => cleanName($('nick').value) || 'Игрок';
+// никнейм в ссылке вызова записывается безопасными символами
+function packName(v) { return btoa(String.fromCharCode(...new TextEncoder().encode(v))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, ''); }
+function unpackName(v) {
+  try { return cleanName(new TextDecoder().decode(Uint8Array.from(atob(v.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); } catch (e) { return ''; }
+}
+// ===== Три жизни =====
+const MAX_LIVES = 3;
+let lives = MAX_LIVES;
+const hearts = () => '❤️'.repeat(lives) + '🖤'.repeat(MAX_LIVES - lives);
+const livesKey = mode => ({name: 'bestLives', capital: 'bestLivesCapital', flag: 'bestLivesFlag'})[mode];
+const bestLives = (mode = menuAsk) => Number(read(livesKey(mode))) || 0;
+const bestLabel = () => $('bestLives').textContent = bestLives() ? `До третьей ошибки · рекорд: ${bestLives()}` : 'Играйте до третьей ошибки';
+bestLabel();
+// ===== Переключатель «По названию / По столице» =====
+function chooseAsk(mode) {
+  menuAsk = ['capital', 'flag'].includes(mode) ? mode : 'name';
+  write('ask', menuAsk);
+  for (const [id, value] of [['byName', 'name'], ['byCap', 'capital'], ['byFlag', 'flag']]) $(id).setAttribute('aria-pressed', menuAsk === value);
+  $('setAsk').value = menuAsk;
+  $('easyText').textContent = `${{name: 'Названия всех стран', capital: 'Названия всех столиц', flag: 'Флаги на всех странах'}[menuAsk]} · 3 попытки`;
+  bestLabel();
+}
+$('byName').onclick = () => chooseAsk('name');
+$('byCap').onclick = () => chooseAsk('capital');
+$('byFlag').onclick = () => chooseAsk('flag');
+chooseAsk(read('ask'));
+// ===== Справочник стран =====
+const iso2 = Object.fromEntries("008AL 040AT 056BE 070BA 100BG 112BY 191HR 203CZ 208DK 233EE 246FI 250FR 276DE 300GR 348HU 352IS 372IE 380IT 428LV 440LT 442LU 498MD 499ME 528NL 578NO 616PL 620PT 642RO 688RS 703SK 705SI 724ES 752SE 756CH 804UA 807MK 826GB 643RU 004AF 051AM 031AZ 050BD 064BT 104MM 116KH 156CN 268GE 356IN 360ID 364IR 368IQ 376IL 392JP 400JO 398KZ 408KP 410KR 414KW 417KG 418LA 422LB 458MY 496MN 524NP 512OM 586PK 608PH 634QA 682SA 144LK 760SY 762TJ 764TH 792TR 795TM 784AE 860UZ 704VN 887YE 626TL 096BN 196CY 275PS 158TW 012DZ 024AO 204BJ 072BW 854BF 108BI 120CM 140CF 148TD 178CG 180CD 384CI 262DJ 818EG 226GQ 232ER 748SZ 231ET 266GA 270GM 288GH 324GN 624GW 404KE 426LS 430LR 434LY 450MG 454MW 466ML 478MR 504MA 508MZ 516NA 562NE 566NG 646RW 686SN 694SL 706SO 710ZA 728SS 729SD 834TZ 768TG 788TN 800UG 894ZM 716ZW 732EH 124CA 840US 484MX 320GT 084BZ 340HN 222SV 558NI 188CR 591PA 192CU 332HT 214DO 388JM 304GL 044BS 780TT 630PR 032AR 068BO 076BR 152CL 170CO 218EC 328GY 600PY 604PE 740SR 858UY 862VE 036AU 554NZ 598PG 242FJ 090SB 548VU".split(' ').map(v => [v.slice(0, 3), v.slice(3)]));
+const flagOf = id => iso2[id] ? String.fromCodePoint(...Array.from(iso2[id], c => 127397 + c.charCodeAt(0))) : '🏳️';
+function showCountries() {
+  const q = $('search').value.trim().toLowerCase().replace(/ё/g, 'е');
+  const found = Object.keys(names)
+    .filter(id => `${names[id]} ${capitals[id] || ''}`.toLowerCase().replace(/ё/g, 'е').includes(q))
+    .sort((a, b) => names[a].localeCompare(names[b], 'ru'));
+  $('countries').replaceChildren(...found.map(id => {
+    const row = document.createElement('div'); row.className = 'row';
+    const flag = document.createElement('i'); flag.textContent = flagOf(id);
+    const text = document.createElement('span'), title = document.createElement('b'), more = document.createElement('small');
+    const place = Object.keys(continents).find(key => continents[key].split(' ').includes(id));
+    title.textContent = names[id];
+    more.textContent = `Столица: ${capitals[id] || 'не указана'}${place ? ` · ${place}` : ''}`;
+    text.append(title, more); row.append(flag, text);
+    return row;
+  }));
+  if (!found.length) $('countries').textContent = 'Ничего не найдено';
+}
+$('openGuide').onclick = () => { $('search').value = ''; showCountries(); $('menu').hidden = true; $('guide').hidden = false; $('guide').scrollTop = 0; };
+$('closeGuide').onclick = () => { $('guide').hidden = true; $('menu').hidden = false; };
+$('search').oninput = showCountries;
 fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(t => { world = topojson.feature(t, t.objects.countries).features; build(topojson.neighbors?.(t.objects.countries.geometries) || []); $('load').textContent = 'Выберите сложность'; buttons.forEach(b => b.disabled = false); $('duel').disabled = $('accept').disabled = $('live').disabled = false; if (invited) joinRoom(invited[1], invited[2]); })
+  .then(t => { world = topojson.feature(t, t.objects.countries).features; build(topojson.neighbors?.(t.objects.countries.geometries) || []); $('load').textContent = 'Выберите сложность'; buttons.forEach(b => b.disabled = false); $('duel').disabled = $('accept').disabled = $('live').disabled = $('hotseat').disabled = false; if (invited) joinRoom(invited[1], invited[2]); })
   .catch(() => $('load').textContent = 'Не удалось загрузить карту. Проверьте интернет и откройте игру снова.');
 </script>
 </body>
