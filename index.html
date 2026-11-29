@@ -720,13 +720,24 @@ function toMenu() {
 function fail(text) { closeRoom(); locked = true; lobby('Связь прервана', text); $('leave').textContent = 'В меню'; }
 const later = (fn, ms) => { const room = live; room.timers.push(setTimeout(() => { if (live === room) fn(); }, ms)); };
 function send(data) { if (live?.conn?.open) live.conn.send(data); }
+const PEER_OPTIONS = {
+  debug: 0,
+  config: {
+    iceServers: [
+      {urls: 'stun:stun.l.google.com:19302'},
+      {urls: 'stun:stun1.l.google.com:19302'},
+      // TURN передаёт данные через себя, когда телефоны не могут соединиться напрямую
+      {urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp'}
+    ]
+  }
+};
 function newRoom(host, code, levelName) {
   closeRoom(); clearTimeout(timer); locked = true;
   live = {host, code, levelName, conn: null, peer: null, timers: [], playing: false, heard: Date.now()};
   $('leave').textContent = 'Отмена';
   if (!window.Peer) { fail('Не загрузился модуль связи. Проверьте интернет и откройте игру заново.'); return false; }
   const room = live;
-  room.peer = host ? new Peer(peerName(code)) : new Peer();
+  room.peer = host ? new Peer(peerName(code), PEER_OPTIONS) : new Peer(PEER_OPTIONS);
   room.peer.on('disconnected', () => { if (live === room) later(() => { if (!room.peer.destroyed) room.peer.reconnect(); }, 1500); });
   return true;
 }
@@ -792,17 +803,18 @@ function joinRoom(code, levelName) {
   let attempt = null;
   const connect = () => {
     if (room.joined || room.peer.destroyed) return;
+    if (attempt?.open) { send({t: 'hello', name: myName()}); return; }
     const old = attempt;
     attempt = room.conn = null; // сначала забываем старую попытку, потом закрываем её
-    old?.close();
+    try { old?.close(); } catch (e) {}
     const conn = attempt = room.peer.connect(peerName(code), {reliable: true});
     conn.on('open', () => {
       if (live !== room || attempt !== conn) return;
       wire(conn); send({t: 'hello', name: myName()});
     });
   };
-  // если хозяин ненадолго свернул игру, пробуем ещё раз
-  const retry = () => { if (!room.joined) { connect(); later(retry, 6000); } };
+  // даём WebRTC 10 секунд на установку канала и повторяем приветствие, если канал уже открыт
+  const retry = () => { if (!room.joined) { connect(); later(retry, 10000); } };
   room.peer.on('open', () => { if (!room.retrying) { room.retrying = true; retry(); } });
   room.peer.on('error', e => { if (live === room && !room.joined && e.type !== 'peer-unavailable') $('lobbyText').textContent = 'Проблема со связью, пробуем ещё раз…'; });
   later(() => { if (!room.joined) fail('Не удалось войти в комнату. Возможно, соперник закрыл игру или ваши сети не соединяются. Попросите новую ссылку или попробуйте другую сеть.'); }, 45000);
